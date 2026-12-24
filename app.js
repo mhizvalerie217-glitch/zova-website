@@ -218,17 +218,15 @@ if (!window.supabase) {
   $('accountForm').addEventListener('submit', async event => {
     event.preventDefault();
     const button = event.submitter;
-    const signup = button?.value === 'signup';
-    const name = $('accountName').value.trim();
-    if (signup && !name) {
-      showMessage($('accountMessage'), 'Please enter your name to create an account.', true);
+    const email = $('accountEmail').value.trim().toLowerCase();
+    if (email !== 'thezovaedits@gmail.com') {
+      showMessage($('accountMessage'), 'Please use the ZOVA admin email address.', true);
       return;
     }
     button.disabled = true;
     try {
-      const options = { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: signup };
-      if (signup) options.data = { full_name: name };
-      const { error } = await client.auth.signInWithOtp({ email: $('accountEmail').value.trim(), options });
+      const options = { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true };
+      const { error } = await client.auth.signInWithOtp({ email, options });
       if (error) throw error;
       showMessage($('accountMessage'), 'Check your email for your sign-in link. Open it on this device to continue.');
     } catch (error) {
@@ -262,11 +260,19 @@ if (!window.supabase) {
       showMessage($('bookingMessage'), 'Please choose a service and enter valid quantities. Content creation requires coverage.', true);
       return;
     }
+    const token = new FormData(form).get('cf-turnstile-response');
+    if (typeof token !== 'string' || !token) {
+      showMessage($('bookingMessage'), 'Please complete the verification check before submitting.', true);
+      return;
+    }
     submit.disabled = true;
     try {
-      const { data: id, error } = await client.rpc('create_zova_booking', { p_booking: data });
+      const { data: result, error } = await client.functions.invoke('zova-booking', {
+        body: { booking: data, token }
+      });
       if (error) throw error;
-      showMessage($('bookingMessage'), `Your enquiry has been received. Reference: ${id}. Your booking is not confirmed yet.${signedInUser ? ' Track its status in your account.' : ' Guest bookings cannot be tracked in an account.'}`);
+      if (!result?.id) throw new Error('The server did not confirm the booking.');
+      showMessage($('bookingMessage'), `Your enquiry has been received. Reference: ${result.id}. Your booking is not confirmed yet. ZOVA will contact you about your request.`);
       form.reset();
       updatePrice();
       if (signedInUser) {
@@ -277,6 +283,7 @@ if (!window.supabase) {
     } catch (error) {
       showMessage($('bookingMessage'), `Your enquiry could not be saved: ${error.message}. Please try again or email thezovaedits@gmail.com.`, true);
     } finally {
+      if (window.turnstile) window.turnstile.reset();
       submit.disabled = false;
     }
   });

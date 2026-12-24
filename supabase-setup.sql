@@ -118,7 +118,7 @@ begin
 end;
 $$;
 revoke all on function public.create_zova_booking(jsonb) from public;
-grant execute on function public.create_zova_booking(jsonb) to anon, authenticated;
+grant execute on function public.create_zova_booking(jsonb) to service_role;
 
 create or replace function public.set_zova_booking_status(p_id uuid, p_status text)
 returns void language plpgsql security definer set search_path = ''
