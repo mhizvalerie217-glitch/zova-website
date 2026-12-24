@@ -71,6 +71,52 @@ form.addEventListener('input', updatePrice);
 form.addEventListener('change', updatePrice);
 updatePrice();
 
+$('emailEnquiry').addEventListener('click', () => {
+  if (!form.reportValidity()) return;
+  const data = bookingData();
+  const total = priceBooking(data);
+  if (!data.name || (!data.phone && !data.email)) {
+    showMessage($('bookingMessage'), 'Please enter your name and a phone number or email address.', true);
+    return;
+  }
+  if (data.phone && (data.phone.replace(/\D/g, '').length < 7 || data.phone.replace(/\D/g, '').length > 15)) {
+    showMessage($('bookingMessage'), 'Please enter a valid phone number, including the country code if possible.', true);
+    return;
+  }
+  if (total === null) {
+    showMessage($('bookingMessage'), 'Please choose a service and enter valid quantities. Content creation requires coverage.', true);
+    return;
+  }
+  const lines = [
+    'Hello ZOVA,',
+    '',
+    'I would like to make a booking enquiry.',
+    `Name: ${data.name}`,
+    `Phone / WhatsApp: ${data.phone || 'Not provided'}`,
+    `Email: ${data.email || 'Not provided'}`,
+    `Photography: ${data.photography ? 'Yes' : 'No'}`,
+    `Videography: ${data.videography ? 'Yes' : 'No'}`,
+    `Content creation: ${data.content_creation ? 'Yes' : 'No'}`,
+    `Vlogs: ${data.vlog_count}`,
+    `YouTube videos: ${data.youtube_count}`,
+    `Event videos: ${data.event_video_count}`,
+    ...(data.photography || data.videography ? [
+      `People to capture: ${data.people}`,
+      `Duration: ${data.duration_minutes / 60} hours`,
+      `Date: ${data.event_date}`,
+      `Occasion: ${data.occasion || 'Not provided'}`,
+      `Location: ${data.location}`
+    ] : []),
+    `Details: ${data.details || 'None'}`,
+    `Estimated total: ${money(total)}`,
+    '',
+    'Please contact me about the next steps.'
+  ];
+  const subject = `ZOVA booking enquiry - ${data.name}`;
+  window.location.href = `mailto:thezovaedits@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
+  showMessage($('bookingMessage'), 'Your email app should open. Please send the email to complete your enquiry. It will not appear in the booking dashboard.');
+});
+
 if (!window.supabase) {
   showMessage($('bookingMessage'), 'The booking service could not load. Please email thezovaedits@gmail.com.', true);
   showMessage($('accountMessage'), 'Sign-in is unavailable. Please try again later.', true);

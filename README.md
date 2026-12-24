@@ -35,6 +35,9 @@ read all bookings and update statuses. This version only supports guest
 bookings; customers cannot create an account or track updates. Updates do not
 automatically send email or WhatsApp messages; ZOVA should contact guests
 directly. Customer accounts require additional work before being enabled.
+If verification is unavailable, the form can prepare an email instead.
+Customers must send it from their own email app; these enquiries are not
+stored in the dashboard or included in client counts.
 
 Client counts are estimates based on matching accounts, emails and phone
 numbers. Different contact details for the same person can be counted twice.
