@@ -43,7 +43,8 @@ Deno.serve(async (request: Request) => {
       body: JSON.stringify({ secret, response: input.token })
     });
     const result = await verification.json();
-    if (!verification.ok || !result.success || result.hostname !== 'thezovaedits.vercel.app') {
+    if (!verification.ok || !result.success ||
+        !['thezovaedits.vercel.app', 'thezovaedits-2cxv8kpxs-zovaeidts.vercel.app'].includes(result.hostname)) {
       return reply(403, { error: 'Verification failed. Please try again.' });
     }
 

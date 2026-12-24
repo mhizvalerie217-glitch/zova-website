@@ -42,6 +42,14 @@ test('only a verified token for the production hostname can create a guest booki
   assert.equal(JSON.parse(calls[1].options.body).p_booking.name, 'Test');
 });
 
+test('the verified preview hostname is accepted', async () => {
+  const { handler, calls } = setup({
+    success: true, hostname: 'thezovaedits-2cxv8kpxs-zovaeidts.vercel.app'
+  });
+  assert.equal((await handler(request({ token: 'valid', booking: {} }))).status, 200);
+  assert.equal(calls.length, 2);
+});
+
 test('missing, failed, or wrong-host verification cannot reach the database', async () => {
   for (const result of [{ success: false }, { success: true, hostname: 'wrong.example' }]) {
     const { handler, calls } = setup(result);

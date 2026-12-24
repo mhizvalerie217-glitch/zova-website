@@ -15,9 +15,9 @@ admin sign-in use Supabase. The client and Turnstile site keys are public.
    `supabase/functions/zova-booking/index.ts` as `zova-booking` with JWT
    verification **disabled** (guest visitors have no session). The function
    checks Turnstile server-side before using the service role. The production
-   hostname is restricted in both the widget and function. Set up a separate
-   staging widget and function with its own hostname and secrets for end-to-end
-   pre-production tests; never weaken production validation for testing.
+   hostname is restricted in both the widget and function. The function also
+   explicitly permits the existing Vercel preview hostname. Update both
+   allowlists when changing preview hostnames; do not allow arbitrary domains.
 4. In Authentication, enable email sign-in. Set the site URL to
    `https://thezovaedits.vercel.app` and add that URL (and any preview URLs you
    intend to use) to the allowed redirect URLs. Supabase's default email sender
