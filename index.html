@@ -22,14 +22,15 @@ section{padding:82px 0;position:relative;isolation:isolate}section::before{conte
 .booking{display:grid;grid-template-columns:.75fr 1.25fr;gap:34px;align-items:start}.booking-aside{background:var(--deep);color:#fff;border-radius:25px;padding:30px;position:sticky;top:100px}.booking-aside h3{font:500 2rem/1.15 Georgia,serif;margin:0 0 12px}.booking-aside p{color:#e4d9ec}.booking-aside .email{display:block;margin-top:22px;color:#e4cafa;overflow-wrap:anywhere}
 form{background:#fff;border:1px solid var(--line);border-radius:25px;padding:30px;box-shadow:0 15px 45px #32144f0a}.form-title{font:500 1.8rem Georgia,serif;color:var(--deep);margin:0 0 5px}.hint{font-size:.88rem;color:var(--muted);margin:0 0 24px}.field{margin:19px 0}.field label,.field legend{display:block;font-weight:750;font-size:.92rem;margin-bottom:9px;color:#3d3047}.field input,.field select,.field textarea{width:100%;border:1px solid #ded3e8;border-radius:12px;padding:13px 14px;font:inherit;color:var(--ink);background:#fff;outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--purple);box-shadow:0 0 0 3px #5b2b9115}.field textarea{min-height:95px;resize:vertical}.options{display:grid;grid-template-columns:1fr 1fr;gap:10px}.option{display:flex;align-items:flex-start;gap:9px;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:.91rem;cursor:pointer}.option:has(input:checked){border-color:var(--purple);background:#faf6ff}.option input{accent-color:var(--purple);margin-top:4px}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.notice{background:var(--pale);border:1px solid var(--line);border-radius:14px;padding:15px;color:#665970;font-size:.88rem}.notice strong{color:var(--deep)}.submit{width:100%;margin-top:18px;border-radius:13px;padding:15px}.small{font-size:.8rem;color:var(--muted);margin-top:12px}
 .faq{display:grid;grid-template-columns:1fr 1fr;gap:14px}.faq article{border:1px solid var(--line);border-radius:17px;padding:20px}.faq h3{font-size:1rem;margin:0 0 7px;color:var(--deep)}.faq p{font-size:.91rem;color:var(--muted);margin:0}
+.booking-mode{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}.mode-choice{display:block;border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;background:#fff}.mode-choice:has(input:checked){border-color:var(--purple);background:#faf6ff;box-shadow:0 0 0 2px #9148f51a}.mode-choice input{accent-color:var(--purple)}.mode-choice strong{display:block;color:var(--deep);margin-top:5px}.mode-choice small{display:block;color:var(--muted);line-height:1.35}.conditional{display:none}.conditional.active{display:block}.estimate{border:1px solid #d8c3ee;border-radius:17px;background:linear-gradient(135deg,#faf7ff,#f1e8fa);padding:19px;margin:18px 0}.estimate strong{display:block;font:500 2rem Georgia,serif;color:var(--deep)}.estimate ul{margin:8px 0 0;padding-left:20px;color:#665970;font-size:.9rem}.estimate-error{color:#8e2020}.success{border:1px solid #a7d8b1;background:#f1fff3;color:#235d2d;border-radius:14px;padding:18px;margin:16px 0;overflow-wrap:anywhere}.consent{display:flex;align-items:flex-start;gap:10px;font-size:.88rem;color:var(--muted);margin:18px 0}.consent input{margin-top:5px;accent-color:var(--purple)}.inline-help{font-size:.82rem;color:var(--muted);margin-top:5px}
 footer{background:#21102f;color:#fff;padding:38px 0}.foot{display:flex;justify-content:space-between;gap:25px;align-items:center}.foot .logo{color:#e8d5fa}.foot p{color:#cdbed8;font-size:.9rem;margin:4px 0}
 @media(max-width:760px){.nav{height:66px}.logo img{width:88px;height:48px}.navlinks{gap:13px;font-size:.8rem}.navlinks a:nth-child(2){display:none}.nav .btn{padding:10px 14px;font-size:.8rem}.hero{padding:58px 0}.hero-grid,.split,.booking{grid-template-columns:1fr}.visual{min-height:330px}.cards{grid-template-columns:1fr 1fr}.booking-aside{position:static}.two{grid-template-columns:1fr}.faq{grid-template-columns:1fr}.foot{align-items:flex-start;flex-direction:column}section{padding:60px 0}section::before{background-size:390px 320px}}
-@media(max-width:460px){.cards{grid-template-columns:1fr}.wrap{width:min(100% - 30px,1120px)}form{padding:21px}.options{grid-template-columns:1fr}.hero h1{font-size:3.2rem}.navlinks{gap:8px;font-size:.74rem}.nav .btn{padding:9px 10px;font-size:.74rem}section::before{background-size:330px 280px}}
+@media(max-width:460px){.cards{grid-template-columns:1fr}.wrap{width:min(100% - 30px,1120px)}form{padding:21px}.options,.booking-mode{grid-template-columns:1fr}.hero h1{font-size:3.2rem}.navlinks{gap:8px;font-size:.74rem}.nav .btn{padding:9px 10px;font-size:.74rem}section::before{background-size:330px 280px}}
 @media(max-width:350px){.navlinks{gap:6px;font-size:.68rem}.nav .btn{padding:8px;font-size:.68rem}}
 </style>
 </head>
 <body>
-<header><div class="wrap nav"><a class="logo" href="#home" aria-label="ZOVA home"><span class="logo-mark">ZOVA</span></a><nav class="navlinks"><a href="#services">Services</a><a href="#services">Services</a><a href="#about">About</a><a href="#booking">Book</a></nav><a class="btn" href="#booking">Make an enquiry</a></div></header>
+<header><div class="wrap nav"><a class="logo" href="#home" aria-label="ZOVA home"><span class="logo-mark">ZOVA</span></a><nav class="navlinks"><a href="#services">Services</a><a href="#about">About</a><a href="#booking">Book</a><a href="/track.html">Track</a></nav><a class="btn" href="#booking">Make an enquiry</a></div></header>
 <main>
 <section class="hero" id="home"><div class="wrap hero-grid"><div><div class="eyebrow">Your moment, beautifully captured</div><h1>Be present.<br>We'll capture<br>the memories.</h1><p>Your personal mobile photography and videography team. Enjoy your event, your people and every little moment — without worrying about getting the perfect shot.</p><div class="hero-actions"><a class="btn" href="#booking">Book your ZOVA experience</a><a class="btn outline" href="#services">Explore services</a></div></div><div class="visual" aria-label="Abstract purple ZOVA brand visual"><div class="visual-card"><small>Moments worth keeping</small><div class="big">Live it.<br>We'll get it.</div><div class="visual-pill">Photography · Video · Editing</div></div></div></div></section>
 <section id="services"><div class="wrap"><div class="section-head"><div class="eyebrow">What we do</div><h2>Your moments, our camera roll.</h2><p>Choose the coverage that works for you. ZOVA's team works with smartphones and professional cameras, depending on your booking and the experience you want.</p></div><div class="cards">
@@ -41,62 +42,251 @@ footer{background:#21102f;color:#fff;padding:38px 0}.foot{display:flex;justify-c
 <article class="service"><div class="service-icon">♡</div><h3>Event and lifestyle coverage</h3><p>Birthdays, weddings, graduations, beach days, yacht parties, dinners, outings and more.</p></article>
 </div></div></section>
 <section class="soft" id="about"><div class="wrap split"><div><div class="eyebrow">The ZOVA experience</div><div class="section-head"><h2>Put your phone down. Be part of the moment.</h2><p>No more asking strangers to take your pictures. No more spending your celebration checking angles or worrying about whether the memories are being captured.</p></div><p style="color:var(--muted)">Our team brings the right mix of phones and cameras for your requested service. We capture photos and videos, and provide video editing for both ZOVA-recorded footage and footage supplied by customers. Photo editing is not currently offered.</p></div><div class="feature-panel"><h3>Made for the moments you don't want to miss.</h3><div class="check"><b>✓</b><span>Personal mobile photography and videography</span></div><div class="check"><b>✓</b><span>Flexible booking duration</span></div><div class="check"><b>✓</b><span>Video editing for your footage or ours</span></div><div class="check"><b>✓</b><span>Available across Lagos State</span></div></div></div></section>
-<section><div class="wrap split"><div><div class="eyebrow">Simple and transparent</div><div class="section-head"><h2>One less thing to think about.</h2><p>Tell us what you're planning and what you need. We'll review your request and send a quote based on the service, duration and location.</p></div><div class="price"><strong>₦25k–₦250k</strong></div><p style="color:var(--muted)">Christmas-season pricing only. Transportation within Lagos is included in the price of each service. Final pricing depends on your selected service, booking duration and location.</p></div><div class="notice"><strong>Booking and payment</strong><p>Once your booking is reviewed and the quotation is agreed, a 60% payment is required before the service is carried out.</p><strong>Cancellation policy</strong><p>Cancellation must be made at least 48 hours before the booking date. Cancellations made later than this are non-refundable.</p><strong>Content delivery</strong><p>Edited video content and captured photos are delivered within 48 hours.</p><strong>Availability</strong><p>Available 24 hours a day, every day.</p></div></div></section>
-<section class="soft" id="booking"><div class="wrap"><div class="section-head"><div class="eyebrow">Let's make it happen</div><h2>Tell us what you're planning.</h2><p>Complete the enquiry form and your booking details will be prepared in an email to ZOVA. Your date is not confirmed until ZOVA responds and the booking requirements are completed.</p></div><div class="booking"><aside class="booking-aside"><h3>Your moments deserve to be remembered beautifully.</h3><p>From an intimate dinner to a beach or yacht party, tell us what you have in mind and we'll help you plan the coverage.</p><p><strong>Service hours</strong><br>Available 24 hours a day, every day</p><p><strong>Service area</strong><br>Lagos State, Nigeria</p><a class="email" href="mailto:Mail@thezovaedits@gmail.com">Mail@thezovaedits@gmail.com</a></aside>
-<form id="bookingForm"><h3 class="form-title">Booking enquiry</h3><p class="hint">Fields marked * are required.</p>
-<div class="field"><label for="name">Your full name *</label><input id="name" name="name" required placeholder="Enter your name"></div>
-<div class="two"><div class="field"><label for="email">Your email address *</label><input id="email" name="email" type="email" required placeholder="you@example.com"></div><div class="field"><label for="date">Preferred date *</label><input id="date" name="date" type="date" required></div></div>
-<fieldset class="field" style="border:0;padding:0;margin-left:0;margin-right:0"><legend>Which service(s) do you need? *</legend><div class="options">
-<label class="option"><input type="checkbox" name="service" value="Photography"> Photography</label>
-<label class="option"><input type="checkbox" name="service" value="Videography"> Videography</label>
-<label class="option"><input type="checkbox" name="service" value="Photography + Videography"> Photography + videography</label>
-<label class="option"><input type="checkbox" name="service" value="Personal mobile content creator"> Personal mobile content creator</label>
-<label class="option"><input type="checkbox" name="service" value="Video editing — customer footage"> Video editing — my own footage</label>
-<label class="option"><input type="checkbox" name="service" value="Video editing — ZOVA footage"> Video editing — ZOVA footage</label>
+<section><div class="wrap split"><div><div class="eyebrow">Simple and transparent</div><div class="section-head"><h2>One less thing to think about.</h2><p>Choose your service, who should be captured and how long you need us. The calculator updates your estimate automatically.</p></div><p style="color:var(--muted)">Transportation within Lagos is included in your total. Your request is reviewed by ZOVA and is not confirmed until approved and the deposit is verified.</p></div><div class="notice"><strong>Booking and payment</strong><p>After approval, a 60% deposit is due within 24 hours. The remaining 40% is due within 24 hours after your event.</p><strong>Cancellation policy</strong><p>Request cancellations by email at least 48 hours before the event. Any eligible refund is returned to the original payment account.</p><strong>Content delivery</strong><p>Edited video content and captured photos are delivered within 48 hours.</p><strong>Availability</strong><p>Submit requests at any time. Events may begin at any hour, including overnight.</p></div></div></section>
+<section class="soft" id="booking"><div class="wrap"><div class="section-head"><div class="eyebrow">Let's make it happen</div><h2>Tell us what you're planning.</h2><p>Send a request any time. It is not confirmed until ZOVA approves it and the required deposit is verified.</p></div><div class="booking"><aside class="booking-aside"><h3>Your moments deserve to be remembered beautifully.</h3><p>From an intimate dinner to a beach or yacht party, tell us what you have in mind and we'll help you plan the coverage.</p><p><strong>Bookings</strong><br>Events can start any time, including overnight</p><p><strong>Service area</strong><br>Lagos State, Nigeria</p><a class="email" href="mailto:thezovaedits@gmail.com">thezovaedits@gmail.com</a><a class="email" href="https://wa.me/2348123555812">WhatsApp: +234 812 355 5812</a></aside>
+<form id="bookingForm"><h3 class="form-title">Booking request</h3><p class="hint">Fields marked * are required.</p>
+<div id="bookingResult" aria-live="polite"></div>
+<div class="field"><label>Choose a booking option *</label><div class="booking-mode">
+<label class="mode-choice"><input type="radio" name="bookingMode" value="standard" checked><strong>Standard service</strong><small>Choose photo, video or both, and who you want captured.</small></label>
+<label class="mode-choice"><input type="radio" name="bookingMode" value="package"><strong>Special full package</strong><small>Full-event photo + video package for selected occasions.</small></label>
+<label class="mode-choice"><input type="radio" name="bookingMode" value="editing"><strong>Video editing</strong><small>Request a short vlog or long video edit.</small></label>
+</div></div>
+<div class="field"><label for="name">Your full name *</label><input id="name" name="name" autocomplete="name" required placeholder="Enter your name"></div>
+<div class="two"><div class="field"><label for="email">Your email address *</label><input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"></div><div class="field"><label for="phone">Phone number *</label><input id="phone" name="phone" type="tel" autocomplete="tel" required placeholder="+234..."></div></div>
+<div class="field"><label for="event">What is the occasion? *</label><select id="event" name="eventType" required><option value="">Choose an occasion</option><option>Birthday</option><option>Wedding</option><option>Proposal</option><option>Romantic date</option><option>Dinner date</option><option>Graduation</option><option>Corporate event</option><option>Concert / Party</option><option>Beach party</option><option>Yacht party</option><option>Vacation / Outing</option><option>Personal lifestyle content</option><option>Video editing</option><option>Other</option></select></div>
+<div class="conditional active" data-mode="standard">
+<fieldset class="field" style="border:0;padding:0;margin-left:0;margin-right:0"><legend>Choose service(s) *</legend><div class="options">
+<label class="option"><input type="checkbox" name="service" value="photography"> Photography</label>
+<label class="option"><input type="checkbox" name="service" value="videography"> Videography</label>
 </div></fieldset>
-<div class="field"><label for="event">What is the occasion? *</label><select id="event" name="event" required><option value="">Choose an occasion</option><option>Birthday</option><option>Wedding</option><option>Dinner date</option><option>Graduation</option><option>Corporate event</option><option>Concert / Party</option><option>Beach party</option><option>Yacht party</option><option>Vacation / Outing</option><option>Personal lifestyle content</option><option>Other</option></select></div>
-<div class="two"><div class="field"><label for="duration">How long do you need us? *</label><select id="duration" name="duration" required><option value="">Choose duration</option><option>1–2 hours</option><option>3–4 hours</option><option>5–6 hours</option><option>Other / custom duration</option></select></div><div class="field"><label for="customDuration">Enter your preferred time/duration</label><input id="customDuration" name="customDuration" placeholder="e.g. 2 hours 30 mins, 4:30–8pm"></div></div>
-<div class="field"><label for="location">Event location in Lagos *</label><input id="location" name="location" required placeholder="Enter venue, street or area in Lagos"><div class="small">You can enter any location within Lagos State, not only the listed areas.</div></div>
-<div class="field"><label for="details">Tell us a little more (optional)</label><textarea id="details" name="details" placeholder="Event details, preferred style, number of people, video editing notes, or anything else we should know."></textarea></div>
-<div class="notice"><strong>Before you submit:</strong> Christmas-season pricing is ₦25,000–₦250,000 and applies only during the Christmas season. Transportation within Lagos is included in each service price. Your final quote will be confirmed by email. A 60% payment is required before execution. Content delivery is within 48 hours. Cancellation must be made at least 48 hours before the booking date for a refund.</div>
-<button class="btn submit" type="submit">Send booking enquiry by email</button><p class="small">This opens your email app with your enquiry details addressed to ZOVA. No payment is collected on this website.</p>
+<div class="field"><label for="coveragePreference">Who should ZOVA capture? *</label><select id="coveragePreference" name="coveragePreference"><option value="selected_people">Only selected people</option><option value="everyone">Everyone at the event</option></select><div class="inline-help">Selected-person coverage is for the people you specify; everyone-at-event coverage includes all attendees.</div></div>
+<div class="two"><div class="field"><label for="attendeesCount">How many people will attend? *</label><input id="attendeesCount" name="attendeesCount" type="number" min="1" step="1" value="1"></div><div class="field" id="capturedCountField"><label for="coverageCount">How many people should be captured? *</label><input id="coverageCount" name="coverageCount" type="number" min="1" step="1" value="1"></div></div>
+<div class="field"><label for="duration">Booking duration in hours *</label><input id="duration" name="durationHours" type="number" min="1" max="48" step="0.5" value="1"><div class="inline-help">Partial hours are rounded up to the next full hour. Overnight events are supported.</div></div>
+</div>
+<div class="conditional" data-mode="package">
+<div class="field"><label for="packageType">Select full-event package *</label><select id="packageType" name="packageType"><option value="">Choose a package</option><option value="event">Birthday / wedding — ₦80,000 for up to 4 hours</option><option value="romantic">Proposal / romantic date — ₦40,000 for up to 4 hours</option></select><div class="inline-help">Both packages include full-event photography and videography. Extra hours are rounded up; transport is included in the total.</div></div>
+<div class="two"><div class="field"><label for="packageAttendees">How many people will attend? *</label><input id="packageAttendees" name="packageAttendees" type="number" min="1" step="1" value="2"></div><div class="field"><label for="packageDuration">Booking duration in hours *</label><input id="packageDuration" name="packageDuration" type="number" min="1" max="48" step="0.5" value="4"><div class="inline-help">First 4 hours are included; additional time is charged per hour.</div></div></div>
+</div>
+<div class="conditional" data-mode="editing">
+<div class="field"><label for="editType">Video length *</label><select id="editType" name="editType"><option value="">Choose edit length</option><option value="short">Short vlog, 30 seconds to 2 minutes — ₦8,000</option><option value="long">Long vlog or YouTube video, over 2 minutes — ₦15,000</option></select><div class="inline-help">Editing is a separate fixed-price service and does not include event coverage.</div></div>
+</div>
+<div class="conditional event-details active" data-mode="standard package">
+<div class="two"><div class="field"><label for="eventStart">Event date and start time *</label><input id="eventStart" name="eventStart" type="datetime-local"></div><div class="field"><label for="location">Event location in Lagos *</label><input id="location" name="location" placeholder="Venue, street or area in Lagos"></div></div>
+</div>
+<div class="estimate" id="priceEstimate" aria-live="polite"><span>Loading current pricing…</span></div>
+<div class="notice"><strong>Price and coverage:</strong> Your estimate covers only the selected service and coverage. Extra people, services, hours or changes in coverage may require extra charges and a revised quote. Transportation is included in the total and is not listed separately. Your final booking remains subject to ZOVA approval.</div>
+<label class="consent"><input type="checkbox" id="whatsappOptIn" name="whatsappOptIn"><span>Yes, ZOVA may send booking updates to me on WhatsApp.</span></label>
+<div class="field"><label for="details">Additional details (optional)</label><textarea id="details" name="details" maxlength="6000" placeholder="Tell us anything else we should know."></textarea></div>
+<button class="btn submit" type="submit" id="submitBooking" disabled>Submit booking request</button><p class="small">No account is needed. A request is not a confirmed booking. A private tracking link appears after submission and is also emailed when email delivery is configured.</p>
 </form></div></div></section>
 <section><div class="wrap"><div class="section-head"><div class="eyebrow">A few helpful details</div><h2>Good to know.</h2></div><div class="faq">
 <article><h3>Do you cover locations outside the listed areas?</h3><p>Yes. ZOVA accepts bookings across Lagos State, and transportation within Lagos is included in each service price. Enter your exact venue or area in the booking form.</p></article>
 <article><h3>Do you edit pictures?</h3><p>ZOVA captures photos, but photo editing is not currently offered. Video editing is available.</p></article>
 <article><h3>Can you edit videos I recorded myself?</h3><p>Yes. You can request editing for footage you supply or footage captured by ZOVA.</p></article>
 <article><h3>When will I receive my content?</h3><p>Content is delivered within 48 hours.</p></article>
-<article><h3>How do I secure my booking?</h3><p>After your quote is agreed, a 60% payment is required before the service takes place.</p></article>
-<article><h3>What is the cancellation policy?</h3><p>Cancel at least 48 hours before the booking date. Later cancellations are non-refundable.</p></article>
+<article><h3>How do I secure my booking?</h3><p>ZOVA must approve your request. Pay the 60% deposit within 24 hours of approval; the remaining 40% is due within 24 hours after the event.</p></article>
+<article><h3>What is the cancellation policy?</h3><p>Request cancellations by email at least 48 hours before the booking. Any eligible refund is returned to the original payment account.</p></article>
 </div></div></section>
 </main>
-<footer><div class="wrap foot"><div><a class="logo" href="#home" aria-label="ZOVA home"><span class="logo-mark">ZOVA</span></a><p>Be present. We'll capture the memories.</p></div><div><p>Bookings and enquiries</p><a href="mailto:Mail@thezovaedits@gmail.com">Mail@thezovaedits@gmail.com</a></div><div><p>© <span id="year"></span> ZOVA. All moments reserved.</p><p>Lagos State, Nigeria · Available 24 hours daily</p></div></div></footer>
+<footer><div class="wrap foot"><div><a class="logo" href="#home" aria-label="ZOVA home"><span class="logo-mark">ZOVA</span></a><p>Be present. We'll capture the memories.</p></div><div><p>Bookings and enquiries</p><a href="mailto:thezovaedits@gmail.com">thezovaedits@gmail.com</a><p><a href="https://wa.me/2348123555812">WhatsApp: +234 812 355 5812</a></p><p><a href="/track.html">Track a booking</a></p></div><div><p>© <span id="year"></span> ZOVA. All moments reserved.</p><p>Lagos State, Nigeria · Available 24 hours daily</p></div></div></footer>
 <script>
-document.getElementById('year').textContent=new Date().getFullYear();
-document.getElementById('bookingForm').addEventListener('submit',function(e){
- e.preventDefault();
- const f=new FormData(this);
- const services=f.getAll('service');
- if(!services.length){alert('Please select at least one service.');return;}
- const subject='ZOVA Booking Enquiry — '+f.get('name')+' — '+f.get('date');
- const body=[
- 'Hello ZOVA,','',
- 'I would like to make a booking enquiry.','',
- 'Name: '+f.get('name'),
- 'Email: '+f.get('email'),
- 'Preferred date: '+f.get('date'),
- 'Service(s): '+services.join(', '),
- 'Occasion: '+f.get('event'),
- 'Duration: '+f.get('duration'),
- 'Preferred time / custom duration: '+(f.get('customDuration')||'Not specified'),
- 'Location in Lagos: '+f.get('location'),
- 'Additional details: '+(f.get('details')||'None'),
- '',
- 'Please send me a quotation and let me know the next steps.',
- '',
- 'Thank you.'
- ].join('\n');
- window.location.href='mailto:Mail@thezovaedits@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+document.getElementById("year").textContent = new Date().getFullYear();
+const form = document.getElementById("bookingForm");
+const estimate = document.getElementById("priceEstimate");
+const submitButton = document.getElementById("submitBooking");
+const resultBox = document.getElementById("bookingResult");
+let estimateVersion = 0;
+let estimateTimer = null;
+
+const money = (value) => new Intl.NumberFormat("en-NG", {
+  style: "currency", currency: "NGN", maximumFractionDigits: 0
+}).format(value);
+
+function selectedMode() {
+  return form.querySelector('input[name="bookingMode"]:checked').value;
+}
+
+function setMode() {
+  const mode = selectedMode();
+  form.querySelectorAll(".conditional").forEach((section) => {
+    const active = section.dataset.mode.split(" ").includes(mode);
+    section.classList.toggle("active", active);
+    section.querySelectorAll("input, select, textarea").forEach((field) => {
+      field.disabled = !active;
+      field.required = active && ["eventStart", "location", "packageType", "editType"].includes(field.name || field.id);
+    });
+  });
+  const coverage = document.getElementById("coveragePreference").value;
+  document.getElementById("capturedCountField").hidden = coverage === "everyone" || mode !== "standard";
+  document.getElementById("coverageCount").required = mode === "standard" && coverage !== "everyone";
+  document.getElementById("coverageCount").disabled = mode !== "standard" || coverage === "everyone";
+  document.getElementById("attendeesCount").required = mode === "standard";
+  document.getElementById("attendeesCount").disabled = mode !== "standard";
+  document.getElementById("duration").required = mode === "standard";
+  document.getElementById("duration").disabled = mode !== "standard";
+  document.getElementById("packageAttendees").required = mode === "package";
+  document.getElementById("packageAttendees").disabled = mode !== "package";
+  document.getElementById("packageDuration").required = mode === "package";
+  document.getElementById("packageDuration").disabled = mode !== "package";
+  document.getElementById("eventStart").min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  updateEstimate();
+}
+
+function estimatePayload() {
+  const mode = selectedMode();
+  if (mode === "editing") {
+    const edit = document.getElementById("editType").value;
+    if (!edit) return null;
+    return {
+      bookingMode: "editing", editType: edit, services: ["editing"], attendeesCount: 1
+    };
+  }
+  if (mode === "package") {
+    const type = document.getElementById("packageType").value;
+    if (!type) return null;
+    const people = Number(document.getElementById("packageAttendees").value);
+    const hours = Number(document.getElementById("packageDuration").value);
+    if (!Number.isInteger(people) || people < 1 || !Number.isFinite(hours) || hours <= 0) return null;
+    return {
+      bookingMode: "package", packageType: type, durationHours: hours,
+      attendeesCount: people, coveragePreference: "package",
+      services: ["photography", "videography"], eventType: document.getElementById("event").value
+    };
+  }
+  const services = [...form.querySelectorAll('input[name="service"]:checked')].map((field) => field.value);
+  if (!services.length) return null;
+  const attendees = Number(document.getElementById("attendeesCount").value);
+  const coveragePreference = document.getElementById("coveragePreference").value;
+  const people = coveragePreference === "everyone" ? attendees : Number(document.getElementById("coverageCount").value);
+  const hours = Number(document.getElementById("duration").value);
+  if (!Number.isInteger(attendees) || attendees < 1 || !Number.isInteger(people) || people < 1 || people > attendees || !Number.isFinite(hours) || hours <= 0) return null;
+  return {
+    bookingMode: "standard", services, coveragePreference, coverageCount: people,
+    attendeesCount: attendees, durationHours: hours
+  };
+}
+
+function updateEstimate() {
+  clearTimeout(estimateTimer);
+  const payload = estimatePayload();
+  const requestId = ++estimateVersion;
+  if (!payload) {
+    estimate.replaceChildren(document.createTextNode("Choose your service, coverage and duration to see your price."));
+    submitButton.disabled = true;
+    return;
+  }
+  estimate.replaceChildren(document.createTextNode("Updating your estimate…"));
+  submitButton.disabled = true;
+  estimateTimer = setTimeout(async () => {
+    try {
+      const response = await fetch("/api/estimate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const value = await response.json();
+      if (!response.ok) throw new Error(value.error || "Pricing is unavailable.");
+      if (requestId !== estimateVersion) return;
+      const heading = document.createElement("span");
+      heading.textContent = `Selected service: ${value.service}`;
+      const list = document.createElement("ul");
+      list.append(Object.assign(document.createElement("li"), { textContent: `Coverage: ${value.coverage}` }));
+      if (value.people) list.append(Object.assign(document.createElement("li"), { textContent: `People included: ${value.people}` }));
+      if (value.hours) list.append(Object.assign(document.createElement("li"), { textContent: `${value.hours} hour${value.hours === 1 ? "" : "s"} (partial hours rounded up)` }));
+      const total = document.createElement("strong");
+      total.textContent = money(value.totalNaira);
+      const note = document.createElement("span");
+      note.className = "small";
+      note.textContent = "Internal transportation is included in this total, not shown as a separate charge.";
+      estimate.replaceChildren(heading, list, total, note);
+      submitButton.disabled = false;
+    } catch (error) {
+      if (requestId !== estimateVersion) return;
+      estimate.replaceChildren(Object.assign(document.createElement("strong"), { textContent: error.message, className: "estimate-error" }));
+      submitButton.disabled = true;
+    }
+  }, 180);
+}
+
+form.addEventListener("change", (event) => {
+  if (event.target.name === "bookingMode") setMode();
+  if (event.target.name === "coveragePreference") setMode();
+  if (["bookingMode", "coveragePreference", "attendeesCount", "coverageCount", "durationHours", "packageAttendees", "packageDuration", "service", "packageType", "editType", "eventType"].includes(event.target.name)) updateEstimate();
+});
+form.addEventListener("input", (event) => {
+  if (["attendeesCount", "coverageCount", "durationHours", "packageAttendees", "packageDuration"].includes(event.target.name)) updateEstimate();
+});
+setMode();
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  resultBox.replaceChildren();
+  if (!form.reportValidity()) return;
+  const mode = selectedMode();
+  const data = new FormData(form);
+  const startValue = data.get("eventStart");
+  const attendees = mode === "package" ? Number(data.get("packageAttendees")) : Number(data.get("attendeesCount"));
+  const payload = {
+    bookingMode: mode,
+    name: data.get("name"),
+    email: data.get("email"),
+    phone: data.get("phone"),
+    eventType: data.get("eventType"),
+    eventStart: startValue ? new Date(startValue).toISOString() : null,
+    location: mode === "editing" ? "Remote video editing" : data.get("location"),
+    durationHours: mode === "package" ? Number(data.get("packageDuration")) : mode === "standard" ? Number(data.get("durationHours")) : 0,
+    attendeesCount: attendees,
+    coveragePreference: mode === "package" ? "package" : data.get("coveragePreference"),
+    coverageCount: Number(data.get("coverageCount")),
+    services: mode === "package" ? ["photography", "videography"] : mode === "editing" ? ["editing"] : data.getAll("service"),
+    packageType: data.get("packageType"),
+    editType: data.get("editType"),
+    whatsappOptIn: document.getElementById("whatsappOptIn").checked,
+    details: data.get("details"),
+  };
+  submitButton.disabled = true;
+  submitButton.textContent = "Submitting…";
+  try {
+    const response = await fetch("/api/bookings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Could not submit the request.");
+    const message = document.createElement("div");
+    message.className = "success";
+    message.setAttribute("role", "status");
+    const heading = document.createElement("strong");
+    heading.textContent = `Request received: ${result.reference}`;
+    const text = document.createElement("p");
+    text.textContent = result.message;
+    const link = document.createElement("a");
+    link.href = result.trackingLink;
+    link.textContent = "Open your secure booking tracker";
+    link.className = "btn";
+    message.append(heading, text, link);
+    if (result.notifications?.customerEmail !== "sent") {
+      const emailWarning = document.createElement("p");
+      emailWarning.className = "small";
+      emailWarning.textContent = "Keep this private tracking link. The email copy could not be confirmed as delivered.";
+      message.append(emailWarning);
+    }
+    resultBox.append(message);
+    form.reset();
+    document.querySelector('input[name="bookingMode"][value="standard"]').checked = true;
+    setMode();
+    resultBox.scrollIntoView({ behavior: "smooth", block: "center" });
+  } catch (error) {
+    const message = document.createElement("p");
+    message.className = "notice estimate-error";
+    message.setAttribute("role", "alert");
+    message.textContent = error.message;
+    resultBox.append(message);
+  } finally {
+    submitButton.textContent = "Submit booking request";
+    updateEstimate();
+  }
 });
 </script>
 </body>

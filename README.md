@@ -1,0 +1,116 @@
+# ZOVA booking platform
+
+The existing ZOVA website is retained as a static page. Vercel serves it and the
+dependency-free Node.js serverless functions under `api/`. Supabase is the
+database and admin identity provider; Paystack is used for payment initiation,
+server verification, signed webhooks and eligible cancellation refunds.
+
+## Booking and price rules
+
+- Standard photography: ₦8,000 per hour for the first person and ₦6,000 per
+  hour for each additional person.
+- Standard videography: ₦10,000 per hour for the first person and ₦8,000 per
+  hour for each additional person. Selecting both services adds both prices.
+- Standard event transport allowance: ₦15,000 is added by the server to the
+  final total. The public pricing and estimate endpoints never return this
+  internal allowance as a separate amount.
+- Birthday/wedding full-event package: ₦80,000 for up to 4 hours, then ₦15,000
+  per additional rounded-up hour.
+- Proposal/romantic-date full-event package: ₦40,000 for up to 4 hours, then
+  ₦12,000 per additional rounded-up hour.
+- Both special packages include full-event photography and videography.
+- Video editing: ₦8,000 for a 30-second-to-2-minute short edit; ₦15,000 for a
+  long vlog or YouTube video over 2 minutes. Editing has no event transport fee.
+- Partial event hours round up to the next whole hour. Event bookings support
+  overnight start times and durations up to 48 hours.
+- Approved bookings require a 60% deposit within 24 hours. The balance is
+  payable within 24 hours after the event. Only verified deposits confirm a
+  booking. Cancellation requests are handled by email; the existing 48-hour
+  policy applies and eligible refunds are requested from Paystack to the
+  original payment source.
+
+The calculator estimate is obtained from the server. Booking submission
+recalculates the price server-side and saves a pricing snapshot. The admin may
+change the estimate before payment; pricing edits are blocked while a Paystack
+payment attempt is pending and after a payment has been received.
+
+## Supabase setup
+
+1. Create a Supabase project and run
+   `supabase/migrations/202612260001_zova_booking_platform.sql` in the SQL
+   editor.
+2. The migration creates the booking, token, pricing, payment, notification,
+   admin, audit and status-history tables. It enables row-level security and
+   revokes direct `anon` and `authenticated` table access. The server uses the
+   service-role key only in Vercel functions.
+3. Create the main admin Auth account for `thezovaedits@gmail.com`. Admin sign
+   in uses that Supabase account's email and password. The dashboard can invite
+   and deactivate additional administrators.
+4. Add `https://thezovaedits.vercel.app/admin.html` to the Supabase Auth redirect
+   URL allowlist. Configure Auth password rules and Supabase Auth email delivery.
+   Do not expose the service-role key in the browser or commit it to the repository.
+
+Customer tracking tokens are high-entropy, stored only as hashes, expire after
+one year and travel in URL fragments rather than server-visible query strings.
+Notification payloads, which can include a tracking link, are encrypted at rest
+using a key derived from the server-only Supabase service-role key.
+
+## Vercel setup
+
+Set the variables in `.env.example` in Vercel Project Settings. Required for
+booking and admin operation:
+
+- `APP_URL=https://thezovaedits.vercel.app`
+- `ADMIN_EMAIL=thezovaedits@gmail.com`
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
+- `PAYSTACK_SECRET_KEY`
+- `CRON_SECRET` (a long random value used to authorize the scheduled reminder
+  function)
+
+  The hourly Vercel Cron requires a Vercel plan that supports hourly scheduled
+  functions. It retries queued notifications and sends payment-deadline updates.
+
+The browser uses only same-origin API endpoints; secrets stay in server
+environment variables. Deploying this repository to the confirmed Vercel
+project is required before the live calculator and APIs work.
+
+## Payment setup
+
+In Paystack, configure the webhook URL:
+
+`https://thezovaedits.vercel.app/api/paystack-webhook`
+
+The webhook validates Paystack's SHA-512 signature and independently verifies
+the transaction reference, amount and NGN currency with Paystack before an
+atomic database function records payment and confirms a booking. Set Paystack
+to test mode first and verify the full deposit, balance, duplicate-webhook and
+refund flows before switching to live mode.
+
+## Email and WhatsApp notifications
+
+Email delivery uses Resend's API. Configure a verified sender and set
+`RESEND_API_KEY` and `ZOVA_FROM_EMAIL`; the recipient for admin notices is
+`ADMIN_EMAIL`.
+
+WhatsApp uses the Meta WhatsApp Business Cloud API. Configure the business
+sender, access token, Graph API version, approved templates and template names
+in the matching `WHATSAPP_*` variables. Customer WhatsApp notifications are
+sent only when a customer opts in. Admin request alerts use
+`ZOVA_WHATSAPP_NUMBER`, set to `+2348123555812` by default.
+
+Email/WhatsApp credentials and approved template names are not present in the
+repository. Until configured, notification attempts are explicitly marked
+`not_configured`; they are visible in the admin dashboard and retried by the
+hourly Vercel Cron. Failed sends are retried up to five times.
+
+## Local checks
+
+There are no npm dependencies. Run the focused price tests with:
+
+```sh
+node --test tests/*.test.js
+```
+
+The SQL migration and Vercel environment configuration must be applied in their
+respective accounts before end-to-end testing or launch. No production
+credentials belong in this repository.

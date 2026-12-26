@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#5b2b91">
+<title>Track your booking — ZOVA</title>
+<style>
+:root{--purple:#9148f5;--deep:#241238;--pale:#faf7ff;--ink:#21172b;--muted:#756a7e;--line:#e8def4}
+*{box-sizing:border-box}body{margin:0;background:#faf7ff;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}.wrap{width:min(900px,calc(100% - 32px));margin:40px auto}.brand{color:var(--purple);font-weight:850;letter-spacing:.14em}.panel{margin-top:24px;padding:26px;background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 40px #32144f0b}.muted{color:var(--muted)}.error{color:#8e2020}.status{display:inline-block;padding:6px 12px;border-radius:20px;background:#eee3ff;color:var(--deep);font-weight:700}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:20px 0}.item{padding:13px;border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}.item b{display:block;color:var(--muted);font-size:.82rem}.message,.payment{border-top:1px solid var(--line);padding:16px 0}.btn{display:inline-flex;border:0;border-radius:12px;padding:12px 18px;background:var(--purple);color:#fff;font-weight:700;cursor:pointer;text-decoration:none}.btn.secondary{background:var(--deep)}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}button:disabled{opacity:.55;cursor:not-allowed}footer{margin-top:25px;font-size:.9rem}.hidden{display:none}@media(max-width:600px){.grid{grid-template-columns:1fr}.wrap{margin:20px auto}.panel{padding:20px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="brand" href="/">ZOVA</a>
+  <h1>Booking tracker</h1>
+  <p class="muted">This private link shows only the booking associated with your secure email link. Do not share it with anyone.</p>
+  <section id="state" class="panel" aria-live="polite">
+    <p>Loading booking details…</p>
+  </section>
+  <footer>
+    Need help or a replacement tracking link? Contact <a href="mailto:thezovaedits@gmail.com">thezovaedits@gmail.com</a>
+    or <a href="https://wa.me/2348123555812">WhatsApp +234 812 355 5812</a>.
+    Cancellation requests must be emailed; the 48-hour cancellation policy applies.
+  </footer>
+</main>
+<script>
+const state = document.getElementById("state");
+const fragment = new URLSearchParams(location.hash.slice(1));
+const token = fragment.get("token");
+const query = new URLSearchParams(location.search);
+const paymentReference = query.get("reference");
+history.replaceState(null, "", "/track.html");
+
+const money = (value) => new Intl.NumberFormat("en-NG", {
+  style: "currency", currency: "NGN", maximumFractionDigits: 0
+}).format(value);
+const date = (value) => value ? new Date(value).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" }) : "Not applicable";
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function showError(message) {
+  state.replaceChildren(element("h2", "Unable to open booking"), element("p", message, "error"),
+    element("p", "Open the secure tracking link sent to your email, or contact ZOVA to request a new one."));
+}
+
+async function loadBooking() {
+  if (!token) {
+    showError("A secure tracking link is required. Booking references alone cannot reveal booking details.");
+    return;
+  }
+  try {
+    if (paymentReference) {
+      const verified = await fetch("/api/payments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "verify", reference: paymentReference, token }),
+      });
+      if (!verified.ok) {
+        const problem = await verified.json();
+        throw new Error(problem.error || "Payment verification could not be completed.");
+      }
+    }
+    const response = await fetch("/api/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Could not load booking.");
+    render(result);
+  } catch (error) {
+    showError(error.message);
+  }
+}
+
+function render(result) {
+  const booking = result.booking;
+  state.replaceChildren();
+  state.append(element("p", `Booking ${booking.reference}`, "muted"));
+  state.append(element("h2", booking.event_type));
+  state.append(element("span", booking.status.replaceAll("_", " "), "status"));
+  const details = element("div", undefined, "grid");
+  [
+    ["Approval / request status", booking.status.replaceAll("_", " ")],
+    ["Payment status", booking.payment_status.replaceAll("_", " ")],
+    ["Event date and start", date(booking.event_start)],
+    ["Location", booking.location],
+    ["Duration", booking.duration_hours ? `${booking.duration_hours} hour(s)` : "Video editing"],
+    ["Service", booking.booking_mode === "package" ? "Photography + videography special package" : booking.services.join(" + ")],
+    ["Coverage", booking.coverage_category],
+    ["People covered", booking.coverage_count || "Video editing"],
+    ["Approved total", money(booking.price_total_naira)],
+    ["Deposit deadline", date(booking.deposit_deadline)],
+    ["Balance deadline", date(booking.balance_deadline)],
+  ].forEach(([label, value]) => {
+    const item = element("div", undefined, "item");
+    item.append(element("b", label), element("span", String(value)));
+    details.append(item);
+  });
+  state.append(details);
+
+  if (paymentReference && booking.payment_status === "balance_due") {
+    const note = element("p", "Payment verified. Your balance status is updated.", "message");
+    state.append(note);
+  }
+  const paymentSection = element("section");
+  paymentSection.append(element("h3", "Payments"));
+  const depositDue = Math.round(Number(booking.price_total_naira) * 100 * .6) / 100;
+  const balanceDue = Number(booking.price_total_naira) - depositDue;
+  if (["approved", "awaiting_deposit"].includes(booking.status) && booking.payment_status === "deposit_due") {
+    const item = element("div", undefined, "payment");
+    item.append(element("p", `60% deposit due: ${money(depositDue)}`));
+    const pay = element("button", "Pay deposit securely", "btn");
+    pay.type = "button";
+    pay.addEventListener("click", () => startPayment("deposit", pay));
+    item.append(pay);
+    paymentSection.append(item);
+  }
+  if (booking.status === "confirmed" && booking.payment_status === "balance_due") {
+    const item = element("div", undefined, "payment");
+    item.append(element("p", `Remaining 40% balance due: ${money(balanceDue)}`));
+    const pay = element("button", "Pay balance securely", "btn secondary");
+    pay.type = "button";
+    pay.addEventListener("click", () => startPayment("balance", pay));
+    item.append(pay);
+    paymentSection.append(item);
+  }
+  if (!["deposit_due", "balance_due"].includes(booking.payment_status)) {
+    paymentSection.append(element("p", "There is no payment action due right now.", "muted"));
+  }
+  for (const payment of result.payments) {
+    const item = element("div", undefined, "payment");
+    item.append(element("strong", `${payment.purpose} — ${money(payment.amountNaira)}`));
+    item.append(element("p", `Status: ${payment.status.replaceAll("_", " ")} · ${date(payment.createdAt)}`, "muted"));
+    paymentSection.append(item);
+  }
+  state.append(paymentSection);
+
+  const messages = element("section");
+  messages.append(element("h3", "Updates from ZOVA"));
+  if (!result.messages.length) messages.append(element("p", "No customer-visible updates yet.", "muted"));
+  result.messages.forEach((message) => {
+    const item = element("div", message.body, "message");
+    item.append(element("small", date(message.created_at), "muted"));
+    messages.append(item);
+  });
+  state.append(messages);
+  const actions = element("div", undefined, "actions");
+  const cancel = element("a", "Request cancellation by email", "btn secondary");
+  cancel.href = `mailto:thezovaedits@gmail.com?subject=${encodeURIComponent(`Cancellation request ${booking.reference}`)}&body=${encodeURIComponent(`Please review my cancellation request for booking ${booking.reference}.`)}`;
+  actions.append(cancel);
+  state.append(actions);
+}
+
+async function startPayment(purpose, button) {
+  button.disabled = true;
+  button.textContent = "Preparing secure payment…";
+  try {
+    const response = await fetch("/api/payments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ purpose, token }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Could not create payment link.");
+    location.assign(result.paymentUrl);
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = purpose === "deposit" ? "Pay deposit securely" : "Pay balance securely";
+    const warning = element("p", error.message, "error");
+    button.parentElement.append(warning);
+  }
+}
+
+loadBooking();
+</script>
+</body>
+</html>

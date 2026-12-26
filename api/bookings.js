@@ -1,0 +1,158 @@
+"use strict";
+
+const { calculatePrice, DEFAULT_PRICING } = require("../lib/pricing");
+const { appUrl, notifyEmail, notifyWhatsApp } = require("../lib/notifications");
+const { env, errorResponse, json, method, randomToken, rateLimit, supabase } = require("../lib/server");
+
+const MAX_BODY_LENGTH = 6000;
+
+function cleanText(value, maxLength) {
+  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
+function validEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+module.exports = async function handler(req, res) {
+  if (method(req, res, ["POST"])) return;
+  try {
+    if (!(await rateLimit(req, "booking-submit", 8, 3600))) return json(res, 429, { error: "Too many booking attempts. Please try again later." });
+    const body = req.body || {};
+    const name = cleanText(body.name, 120);
+    const email = cleanText(body.email, 254).toLowerCase();
+    const phone = cleanText(body.phone, 32);
+    const eventType = cleanText(body.eventType, 100);
+    const location = cleanText(body.location, 300);
+    const details = cleanText(body.details, MAX_BODY_LENGTH);
+    const bookingMode = body.bookingMode === "package" || body.bookingMode === "editing"
+      ? body.bookingMode
+      : "standard";
+    const isEditing = bookingMode === "editing";
+    const start = isEditing ? null : new Date(body.eventStart);
+    const duration = Number(body.durationHours);
+    const attendees = Number(body.attendeesCount);
+    const coverage = body.coveragePreference;
+    const selectedCount = Number(body.coverageCount);
+
+    if (!name || !validEmail(email) || !phone || !eventType) {
+      return json(res, 400, { error: "Enter your name, a valid email, phone number and event type." });
+    }
+    if (phone.replace(/\D/g, "").length < 7) return json(res, 400, { error: "Enter a valid phone number." });
+    if (!isEditing && (!Number.isFinite(start?.getTime()) || !location)) {
+      return json(res, 400, { error: "Enter an event date, start time and location." });
+    }
+    if (start && start.getTime() < Date.now()) return json(res, 400, { error: "The event start time must be in the future." });
+    if (!isEditing && (!Number.isFinite(duration) || duration <= 0 || duration > 48 || !Number.isInteger(attendees) || attendees < 1 || attendees > 10000)) {
+      return json(res, 400, { error: "Enter a valid duration and attendee count." });
+    }
+    if (!isEditing && bookingMode === "standard" && !["selected_people", "everyone"].includes(coverage)) {
+      return json(res, 400, { error: "Select who should be captured." });
+    }
+    if (coverage === "selected_people" && (!Number.isInteger(selectedCount) || selectedCount < 1 || selectedCount > attendees)) {
+      return json(res, 400, { error: "The number of people to capture must be between 1 and the event attendance." });
+    }
+    const services = Array.isArray(body.services) ? body.services : [];
+    if (bookingMode === "standard" && !services.length) return json(res, 400, { error: "Select photography, videography, or both." });
+    if (bookingMode === "standard" && services.some((service) => !["photography", "videography"].includes(service))) {
+      return json(res, 400, { error: "Select photography, videography, or both." });
+    }
+    if (bookingMode === "package" && (!Number.isInteger(attendees) || attendees < 1 || attendees > 10000)) {
+      return json(res, 400, { error: "Enter a valid event attendee count." });
+    }
+    if (bookingMode === "package" && !["event", "romantic"].includes(body.packageType)) {
+      return json(res, 400, { error: "Select a valid special full-event package." });
+    }
+    if (bookingMode === "package"
+      && ((body.packageType === "event" && !["Birthday", "Wedding"].includes(eventType))
+        || (body.packageType === "romantic" && !["Proposal", "Romantic date"].includes(eventType)))) {
+      return json(res, 400, { error: "Choose an occasion that matches the selected full-event package." });
+    }
+    if (isEditing && !["short", "long"].includes(body.editType)) {
+      return json(res, 400, { error: "Select short or long video editing." });
+    }
+
+    const configResult = await supabase("/rest/v1/pricing_config?select=rates,version&id=eq.1&limit=1");
+    const config = configResult.data?.[0];
+    if (!config) throw new Error("Pricing configuration is not installed.");
+    const attendeeCount = Number.isInteger(attendees) && attendees > 0 ? attendees : 1;
+    const calculated = calculatePrice({
+      bookingMode,
+      packageType: body.packageType,
+      durationHours: duration,
+      attendeeCount,
+      coverageCount: coverage === "everyone" || bookingMode === "package" ? attendeeCount : selectedCount,
+      coveragePreference: bookingMode === "package" ? "package" : coverage,
+      services: bookingMode === "package" ? ["photography", "videography"] : services,
+      editType: body.editType,
+    }, { ...DEFAULT_PRICING, ...config.rates });
+
+    const { token, digest } = randomToken();
+    const reference = `ZV-${Date.now().toString(36).toUpperCase()}-${require("node:crypto").randomBytes(3).toString("hex").toUpperCase()}`;
+    const booking = {
+      reference,
+      customer_name: name,
+      customer_email: email,
+      customer_phone: phone,
+      whatsapp_opt_in: body.whatsappOptIn === true,
+      event_type: eventType,
+      event_start: start?.toISOString() || null,
+      location: location || "Remote video editing",
+      duration_hours: isEditing ? 0 : Math.ceil(duration),
+      attendees_count: attendeeCount,
+      coverage_preference: bookingMode === "package" ? "package" : isEditing ? "selected_people" : coverage,
+      coverage_count: isEditing ? 0 : coverage === "everyone" || bookingMode === "package" ? attendeeCount : selectedCount,
+      coverage_category: calculated.coverageLabel,
+      booking_mode: bookingMode,
+      package_type: bookingMode === "package" ? body.packageType : null,
+      services: bookingMode === "package" ? ["photography", "videography"] : isEditing ? ["editing"] : [...new Set(services)],
+      edit_type: isEditing ? body.editType : null,
+      details,
+      price_total_naira: calculated.total,
+      price_service_naira: calculated.serviceAmount,
+      price_transport_naira: calculated.transportation,
+      price_snapshot: { ...calculated, total: calculated.total, rates: config.rates },
+      pricing_version: config.version,
+    };
+    const saved = await supabase("/rest/v1/rpc/create_booking_request", {
+      method: "POST",
+      body: JSON.stringify({
+        p_booking: booking,
+        p_token_hash: digest,
+        p_expires_at: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+      }),
+    });
+    const row = saved.data;
+    if (!row) throw new Error("The booking request was not saved.");
+
+    const trackingLink = `${appUrl("/track.html")}#token=${encodeURIComponent(token)}`;
+    const customerNotice = `We received your ZOVA request ${reference}. It is pending review and is not confirmed. Track it securely here: ${trackingLink}`;
+    const adminNotice = `New booking request ${reference} from ${name} (${email}, ${phone}). ${eventType}; ${start ? start.toISOString() : "video editing"}; ${calculated.serviceLabel}; ${calculated.coverageLabel}; ${calculated.hours || "—"} hour(s); estimated total ₦${calculated.total.toLocaleString("en-NG")}.`;
+    const delivery = async (send) => {
+      try { return await send(); } catch { return { status: "failed" }; }
+    };
+    const [customerEmail, adminEmail, adminWhatsApp] = await Promise.all([
+      delivery(() => notifyEmail(row.id, "booking_requested", email, `ZOVA received your request ${reference}`, customerNotice)),
+      delivery(() => notifyEmail(row.id, "booking_requested_admin", env("ADMIN_EMAIL"), `New ZOVA request ${reference}`, adminNotice)),
+      delivery(() => notifyWhatsApp(row.id, "booking_requested_admin", process.env.ZOVA_WHATSAPP_NUMBER || "+2348123555812",
+        process.env.WHATSAPP_TEMPLATE_BOOKING_REQUESTED, [reference, name, eventType])),
+    ]);
+
+    json(res, 201, {
+      reference,
+      status: "requested",
+      message: "Your request was received. It is not confirmed until ZOVA approves it and verifies the deposit.",
+      trackingLink,
+      price: {
+        totalNaira: calculated.total,
+        service: calculated.serviceLabel,
+        coverage: calculated.coverageLabel,
+        people: calculated.coveredPeople,
+        hours: calculated.hours,
+      },
+      notifications: { customerEmail: customerEmail.status, adminEmail: adminEmail.status, adminWhatsApp: adminWhatsApp.status },
+    });
+  } catch (error) {
+    errorResponse(res, error);
+  }
+};

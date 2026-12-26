@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#5b2b91">
+<title>ZOVA admin dashboard</title>
+<style>
+:root{--purple:#9148f5;--deep:#241238;--pale:#faf7ff;--ink:#21172b;--muted:#756a7e;--line:#e8def4;--red:#9d2f2f}
+*{box-sizing:border-box}body{margin:0;background:#faf7ff;color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}.wrap{width:min(1200px,calc(100% - 32px));margin:28px auto}.brand{color:var(--purple);font-weight:850;letter-spacing:.14em}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.panel,.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;margin:18px 0;box-shadow:0 10px 30px #32144f0a}.hidden{display:none!important}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.metric{padding:16px;border:1px solid var(--line);border-radius:14px}.metric b{display:block;color:var(--muted);font-size:.82rem}.metric strong{display:block;color:var(--deep);font-size:1.55rem;margin-top:3px}.controls,.actions,.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.filters>*{flex:1 1 150px}input,select,textarea{width:100%;border:1px solid #ded3e8;border-radius:10px;padding:10px 12px;font:inherit;color:var(--ink);background:white}textarea{min-height:75px;resize:vertical}.field{margin:10px 0}.field label{display:block;font-weight:700;font-size:.84rem;margin-bottom:5px}.btn{border:0;border-radius:10px;padding:10px 14px;background:var(--purple);color:white;font-weight:700;cursor:pointer}.btn.secondary{background:var(--deep)}.btn.danger{background:var(--red)}.btn:disabled{opacity:.55}.muted{color:var(--muted)}.error{color:var(--red)}.success{color:#246237}.booking-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:start}.badge{display:inline-block;padding:4px 10px;border-radius:20px;background:#eee3ff;color:var(--deep);font-weight:700;margin:3px}.booking-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.pay-row{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.status-actions{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.msg{margin-top:10px;min-height:1.2em}.status-actions button{margin:4px}small{color:var(--muted)}@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.booking-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.wrap{margin:15px auto}.grid,.booking-grid,.rates{grid-template-columns:1fr}.panel,.card{padding:16px}.top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top"><a href="/" class="brand">ZOVA</a><div class="controls"><span id="adminIdentity" class="muted"></span><button id="logout" class="btn secondary hidden" type="button">Sign out</button></div></header>
+  <section id="loginPanel" class="panel">
+    <h1>Administrator sign in</h1>
+    <p class="muted">Use your authorised ZOVA administrator account.</p>
+    <form id="loginForm">
+      <div class="field"><label for="loginEmail">Admin email</label><input id="loginEmail" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+      <button class="btn" type="submit">Sign in</button><p id="loginMessage" class="msg" aria-live="polite"></p>
+    </form>
+  </section>
+  <div id="dashboard" class="hidden">
+    <section class="grid" id="summary"></section>
+    <section class="panel">
+      <h2>Booking requests</h2>
+      <form class="filters" id="filters">
+        <input id="search" placeholder="Search customer or booking reference" aria-label="Search">
+        <select id="statusFilter" aria-label="Filter by status"><option value="">All statuses</option><option>requested</option><option>approved</option><option>awaiting_deposit</option><option>confirmed</option><option>completed</option><option>declined</option><option>cancelled</option></select>
+        <input id="dateFrom" type="date" aria-label="From event date">
+        <input id="dateTo" type="date" aria-label="To event date">
+        <button class="btn" type="submit">Search</button>
+      </form>
+      <p id="listMessage" class="msg muted" aria-live="polite"></p>
+      <div id="bookings"></div>
+      <button id="loadMore" class="btn secondary hidden" type="button">Load more</button>
+    </section>
+    <section class="panel"><h2>Notification delivery</h2><p class="muted">Failed and not-yet-configured email or WhatsApp messages are listed here and retried by the scheduled job.</p><div id="notifications"></div></section>
+    <section class="panel">
+      <h2>Pricing controls</h2>
+      <p class="muted">Amounts are whole naira. Changes affect new requests and future recalculations, not existing price snapshots.</p>
+      <form id="pricingForm"><div class="rates" id="rateFields"></div><button id="saveRates" class="btn" type="submit">Save pricing</button><p id="pricingMessage" class="msg" aria-live="polite"></p></form>
+    </section>
+    <section id="adminsPanel" class="panel hidden">
+      <h2>Administrator access</h2>
+      <form id="inviteForm" class="controls"><input id="inviteEmail" type="email" placeholder="New administrator email" required><button class="btn" type="submit">Invite admin</button></form>
+      <p id="inviteMessage" class="msg" aria-live="polite"></p><div id="adminList"></div>
+    </section>
+  </div>
+</main>
+<script>
+const loginPanel = document.getElementById("loginPanel");
+const dashboard = document.getElementById("dashboard");
+const adminIdentity = document.getElementById("adminIdentity");
+const bookingsNode = document.getElementById("bookings");
+const labels = {
+  photographyFirstPersonPerHour: "Photography — first person / hour",
+  photographyAdditionalPersonPerHour: "Photography — each additional person / hour",
+  videographyFirstPersonPerHour: "Videography — first person / hour",
+  videographyAdditionalPersonPerHour: "Videography — each additional person / hour",
+  transportationAllowance: "Internal transport allowance (not itemised to customers)",
+  eventPackageBase: "Birthday / wedding package — first package price",
+  eventPackageIncludedHours: "Birthday / wedding package — included hours",
+  eventPackageAdditionalHour: "Birthday / wedding — each additional hour",
+  romanticPackageBase: "Proposal / romantic-date package — first package price",
+  romanticPackageIncludedHours: "Proposal / romantic date — included hours",
+  romanticPackageAdditionalHour: "Proposal / romantic date — each additional hour",
+  shortEdit: "Short vlog edit (30 seconds–2 minutes)",
+  longEdit: "Long vlog / YouTube video edit (over 2 minutes)",
+};
+let currentRole = null;
+let currentPage = 0;
+const el = (tag, text, className) => {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+};
+const money = (value) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(value || 0);
+const localInput = (value) => {
+  if (!value) return "";
+  const d = new Date(value);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+async function api(url, options = {}) {
+  const response = await fetch(url, { ...options, headers: { Accept: "application/json", ...(options.headers || {}) } });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Request failed.");
+  return data;
+}
+function setMessage(id, text, className = "msg") {
+  const node = document.getElementById(id);
+  node.textContent = text || "";
+  node.className = `${className} ${className === "error" ? "error" : ""}`;
+}
+function showDashboard(session) {
+  currentRole = session.role;
+  loginPanel.classList.add("hidden");
+  dashboard.classList.remove("hidden");
+  document.getElementById("logout").classList.remove("hidden");
+  adminIdentity.textContent = `${session.email} · ${session.role}`;
+  document.getElementById("adminsPanel").classList.toggle("hidden", session.role !== "owner");
+  loadBookings(true);
+  loadPricing();
+  if (session.role === "owner") loadAdmins();
+}
+async function checkSession() {
+  try { showDashboard(await api("/api/admin-auth")); }
+  catch { loginPanel.classList.remove("hidden"); dashboard.classList.add("hidden"); }
+}
+document.getElementById("loginForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  setMessage("loginMessage", "Signing in…");
+  try {
+    const session = await api("/api/admin-auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: document.getElementById("loginEmail").value, password: document.getElementById("loginPassword").value }),
+    });
+    showDashboard(session);
+  } catch (error) { setMessage("loginMessage", error.message, "error"); }
+});
+document.getElementById("logout").addEventListener("click", async () => {
+  await fetch("/api/admin-auth", { method: "DELETE" });
+  location.reload();
+});
+document.getElementById("filters").addEventListener("submit", (event) => {
+  event.preventDefault();
+  loadBookings(true);
+});
+function appendMetric(label, value) {
+  const item = el("div", undefined, "metric");
+  item.append(el("b", label), el("strong", value));
+  document.getElementById("summary").append(item);
+}
+async function loadBookings(reset) {
+  if (reset) {
+    currentPage = 0;
+    bookingsNode.replaceChildren();
+  }
+  const params = new URLSearchParams({ page: String(currentPage) });
+  const q = document.getElementById("search").value.trim();
+  const status = document.getElementById("statusFilter").value;
+  const from = document.getElementById("dateFrom").value;
+  const to = document.getElementById("dateTo").value;
+  if (q) params.set("q", q);
+  if (status) params.set("status", status);
+  if (from) params.set("from", `${from}T00:00:00.000Z`);
+  if (to) params.set("to", `${to}T23:59:59.999Z`);
+  setMessage("listMessage", "Loading…");
+  try {
+    const result = await api(`/api/admin-bookings?${params}`);
+    if (reset) {
+      document.getElementById("summary").replaceChildren();
+      appendMetric("All requests", result.summary.totalBookings);
+      appendMetric("Requested", result.summary.requested);
+      appendMetric("Confirmed", result.summary.confirmed);
+      appendMetric("Verified revenue", money(result.summary.revenueReceived));
+      appendMetric("Outstanding (estimate)", money(Math.max(0, result.summary.outstandingNaira)));
+      appendMetric("Unsent / failed notices", result.notifications.filter((item) => ["failed", "not_configured", "pending"].includes(item.status)).length);
+      renderNotifications(result.notifications);
+    }
+    result.bookings.forEach(renderBooking);
+    document.getElementById("loadMore").classList.toggle("hidden", result.bookings.length < 50);
+    setMessage("listMessage", result.bookings.length ? `${result.bookings.length} booking(s) shown.` : "No bookings match these filters.", "muted");
+  } catch (error) { setMessage("listMessage", error.message, "error"); }
+}
+document.getElementById("loadMore").addEventListener("click", () => { currentPage += 1; loadBookings(false); });
+function field(label, value, type = "text") {
+  const wrapper = el("div", undefined, "field");
+  const caption = el("label", label);
+  const input = document.createElement("input");
+  input.type = type;
+  input.value = value ?? "";
+  wrapper.append(caption, input);
+  return { wrapper, input };
+}
+function selectField(label, value, options) {
+  const wrapper = el("div", undefined, "field");
+  const caption = el("label", label);
+  const select = document.createElement("select");
+  options.forEach(([key, text]) => {
+    const option = el("option", text);
+    option.value = key;
+    select.append(option);
+  });
+  select.value = value;
+  wrapper.append(caption, select);
+  return { wrapper, input: select };
+}
+function renderBooking(booking) {
+  const card = el("article", undefined, "card");
+  const heading = el("div", undefined, "booking-head");
+  const title = el("div");
+  title.append(el("h3", `${booking.reference} · ${booking.event_type}`), el("span", booking.status.replaceAll("_", " "), "badge"), el("span", booking.payment_status.replaceAll("_", " "), "badge"));
+  const total = el("strong", money(booking.price_total_naira));
+  heading.append(title, total);
+  card.append(heading);
+  const customer = el("p", `${booking.customer_name} · ${booking.customer_email} · ${booking.customer_phone}`);
+  card.append(customer);
+  card.append(el("p", `${booking.location} · ${booking.event_start ? new Date(booking.event_start).toLocaleString() : "Video editing"} · ${booking.duration_hours || "—"} hour(s)`));
+  card.append(el("p", `${booking.coverage_category} · ${booking.coverage_count} people covered · Attendees: ${booking.attendees_count} · Services: ${booking.services.join(" + ")}`));
+  const snapshot = booking.price_snapshot || {};
+  const priceDetails = el("div", undefined, "pay-row");
+  priceDetails.append(el("strong", "Price components (admin view)"));
+  if (booking.booking_mode === "editing") {
+    priceDetails.append(el("div", `Video editing rate: ${money(snapshot.serviceBaseAmount ?? snapshot.serviceAmount)}`));
+  } else {
+    priceDetails.append(el("div", `Service / package for ${snapshot.hours ?? booking.duration_hours} rounded hour(s): ${money(snapshot.serviceBaseAmount ?? snapshot.serviceAmount)}`));
+    priceDetails.append(el("div", `Additional-person coverage: ${money(snapshot.coverageAmount || 0)}`));
+    priceDetails.append(el("div", `Internal transportation allowance: ${money(snapshot.transportation || 0)} (included in total)`));
+  }
+  if (snapshot.adminPriceOverride) priceDetails.append(el("div", `Admin-approved total: ${money(snapshot.adminApprovedTotal)}`));
+  card.append(priceDetails);
+
+  const detailsTitle = el("h4", "Edit booking details");
+  card.append(detailsTitle);
+  const grid = el("div", undefined, "booking-grid");
+  const eventType = field("Event type", booking.event_type);
+  const eventStart = field("Event start", localInput(booking.event_start), "datetime-local");
+  const location = field("Location", booking.location);
+  const duration = field("Duration (hours)", booking.duration_hours, "number");
+  duration.input.step = "0.5"; duration.input.min = "0.5";
+  const attendees = field("Event attendees", booking.attendees_count, "number");
+  attendees.input.min = "1";
+  const covered = field("People captured", booking.coverage_count, "number");
+  covered.input.min = "0";
+  const coverage = selectField("Coverage preference", booking.coverage_preference, [
+    ["selected_people", "Selected people"], ["everyone", "Everyone at event"], ["package", "Full package"],
+  ]);
+  const email = field("Customer email", booking.customer_email, "email");
+  const phone = field("Customer phone", booking.customer_phone, "tel");
+  const detail = field("Additional details", booking.details || "");
+  const depositDeadline = field("Deposit deadline", localInput(booking.deposit_deadline), "datetime-local");
+  const balanceDeadline = field("Balance deadline", localInput(booking.balance_deadline), "datetime-local");
+  const cancellationRequested = field("Cancellation requested at", localInput(booking.cancellation_requested_at), "datetime-local");
+  const packageChoice = selectField("Special package", booking.package_type || "event", [["event", "Birthday / wedding"], ["romantic", "Proposal / romantic date"]]);
+  const editChoice = selectField("Video edit length", booking.edit_type || "short", [["short", "Short vlog"], ["long", "Long vlog / YouTube"]]);
+  [eventType, eventStart, location, duration, attendees, covered, coverage, email, phone, detail, depositDeadline, balanceDeadline, cancellationRequested].forEach((item) => grid.append(item.wrapper));
+  if (booking.booking_mode === "package") grid.append(packageChoice.wrapper);
+  if (booking.booking_mode === "editing") grid.append(editChoice.wrapper);
+  const serviceWrap = el("div", undefined, "field");
+  serviceWrap.append(el("label", "Services"));
+  const photos = document.createElement("input"); photos.type = "checkbox"; photos.checked = booking.services.includes("photography");
+  const videos = document.createElement("input"); videos.type = "checkbox"; videos.checked = booking.services.includes("videography");
+  if (booking.booking_mode === "standard") {
+    serviceWrap.append(...[[photos, "Photography"], [videos, "Videography"]].map(([checkbox, text]) => {
+      const label = el("label", undefined, "muted"); label.style.display = "block"; label.append(checkbox, document.createTextNode(` ${text}`)); return label;
+    }));
+  } else {
+    serviceWrap.append(el("span", booking.booking_mode === "package" ? "Photography + videography (included)" : "Video editing"));
+  }
+  grid.append(serviceWrap);
+  card.append(grid);
+  const save = el("button", "Save booking details and recalculate", "btn secondary"); save.type = "button";
+  save.addEventListener("click", async () => {
+    save.disabled = true;
+    try {
+      const services = [photos.checked ? "photography" : null, videos.checked ? "videography" : null].filter(Boolean);
+      const candidates = {
+        event_type: eventType.input.value,
+        location: location.input.value,
+        attendees_count: Number(attendees.input.value),
+        coverage_count: Number(covered.input.value),
+        coverage_preference: coverage.input.value,
+        customer_email: email.input.value,
+        customer_phone: phone.input.value,
+        details: detail.input.value,
+        deposit_deadline: depositDeadline.input.value ? new Date(depositDeadline.input.value).toISOString() : null,
+        balance_deadline: balanceDeadline.input.value ? new Date(balanceDeadline.input.value).toISOString() : null,
+        cancellation_requested_at: cancellationRequested.input.value ? new Date(cancellationRequested.input.value).toISOString() : null,
+      };
+      if (booking.booking_mode === "standard") candidates.services = services;
+      if (booking.booking_mode !== "editing") {
+        candidates.event_start = eventStart.input.value ? new Date(eventStart.input.value).toISOString() : null;
+        candidates.duration_hours = Number(duration.input.value);
+      }
+      if (booking.booking_mode === "package") candidates.package_type = packageChoice.input.value;
+      if (booking.booking_mode === "editing") candidates.edit_type = editChoice.input.value;
+      const originals = {
+        event_type: booking.event_type,
+        location: booking.location,
+        attendees_count: booking.attendees_count,
+        coverage_count: booking.coverage_count,
+        coverage_preference: booking.coverage_preference,
+        customer_email: booking.customer_email,
+        customer_phone: booking.customer_phone,
+        details: booking.details || "",
+        services: booking.services,
+        deposit_deadline: booking.deposit_deadline ? new Date(booking.deposit_deadline).toISOString() : null,
+        balance_deadline: booking.balance_deadline ? new Date(booking.balance_deadline).toISOString() : null,
+        cancellation_requested_at: booking.cancellation_requested_at ? new Date(booking.cancellation_requested_at).toISOString() : null,
+        event_start: booking.event_start ? new Date(booking.event_start).toISOString() : null,
+        duration_hours: Number(booking.duration_hours),
+        package_type: booking.package_type,
+        edit_type: booking.edit_type,
+      };
+      const changes = Object.fromEntries(Object.entries(candidates).filter(([key, value]) => {
+        if (key === "event_start" && value) return new Date(value).getTime() !== new Date(originals[key]).getTime();
+        return JSON.stringify(value) !== JSON.stringify(originals[key]);
+      }));
+      if (booking.booking_mode === "package" && packageChoice.input.value !== booking.package_type) changes.package_type = packageChoice.input.value;
+      if (booking.booking_mode === "editing" && editChoice.input.value !== booking.edit_type) changes.edit_type = editChoice.input.value;
+      if (!Object.keys(changes).length) {
+        setMessage("listMessage", "No booking details changed.", "muted");
+        save.disabled = false;
+        return;
+      }
+      await api("/api/admin-bookings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingId: booking.id, changes }) });
+      setMessage("listMessage", "Booking details saved and recalculated.", "success");
+      loadBookings(true);
+    } catch (error) { setMessage("listMessage", error.message, "error"); }
+    finally { save.disabled = false; }
+  });
+  card.append(save);
+
+  const price = field("Approved price (whole naira)", booking.price_total_naira, "number");
+  price.input.min = "0";
+  const priceSave = el("button", "Set approved price", "btn"); priceSave.type = "button";
+  priceSave.addEventListener("click", async () => {
+    priceSave.disabled = true;
+    try {
+      await api("/api/admin-bookings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingId: booking.id, approvedPriceNaira: Number(price.input.value) }) });
+      setMessage("listMessage", "Approved price updated.", "success");
+      loadBookings(true);
+    } catch (error) { setMessage("listMessage", error.message, "error"); }
+    finally { priceSave.disabled = false; }
+  });
+  card.append(price.wrapper, priceSave);
+
+  const payments = el("div");
+  payments.append(el("h4", "Payment history"));
+  if (!booking.payments.length) payments.append(el("p", "No payment attempts yet.", "muted"));
+  booking.payments.forEach((payment) => {
+    payments.append(el("div", `${payment.purpose} · ${money(payment.amount_kobo / 100)} · ${payment.status} · ${payment.reference}`, "pay-row"));
+  });
+  card.append(payments);
+  if (booking.messages?.length) {
+    const savedMessages = el("div");
+    savedMessages.append(el("h4", "Message and internal-note history"));
+    booking.messages.forEach((message) => savedMessages.append(el("div", `${message.visibility}: ${message.body}`, "pay-row")));
+    card.append(savedMessages);
+  }
+  if (booking.statusHistory?.length) {
+    const history = el("div");
+    history.append(el("h4", "Status history"));
+    booking.statusHistory.forEach((entry) => history.append(el("div",
+      `${entry.old_status || "—"} → ${entry.new_status} · ${new Date(entry.created_at).toLocaleString()}${entry.note ? ` · ${entry.note}` : ""}`,
+      "pay-row")));
+    card.append(history);
+  }
+
+  const messages = el("div", undefined, "status-actions");
+  messages.append(el("h4", "Customer message / internal note"));
+  const customerMessage = document.createElement("textarea");
+  customerMessage.placeholder = "Send a customer-visible update";
+  const internalNote = document.createElement("textarea");
+  internalNote.placeholder = "Private note for ZOVA admins";
+  const send = el("button", "Save message / note", "btn"); send.type = "button";
+  send.addEventListener("click", async () => {
+    try {
+      await api("/api/admin-bookings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        bookingId: booking.id,
+        customerMessage: customerMessage.value,
+        internalNote: internalNote.value,
+      }) });
+      setMessage("listMessage", "Message or note saved.", "success");
+      loadBookings(true);
+    } catch (error) { setMessage("listMessage", error.message, "error"); }
+  });
+  messages.append(customerMessage, internalNote, send);
+  card.append(messages);
+
+  const actions = el("div", undefined, "status-actions");
+  const addAction = (action, label, style) => {
+    const button = el("button", label, `btn ${style || ""}`); button.type = "button";
+    button.addEventListener("click", async () => {
+      if (action === "cancel" && !confirm("Cancel this booking? Eligible refunds will be requested to the original payment source.")) return;
+      try {
+        await api("/api/admin-bookings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingId: booking.id, action }) });
+        setMessage("listMessage", `Booking ${action} action completed.`, "success");
+        loadBookings(true);
+      } catch (error) { setMessage("listMessage", error.message, "error"); }
+    });
+    actions.append(button);
+  };
+  if (booking.status === "requested") { addAction("approve", "Approve", ""); addAction("decline", "Decline", "danger"); }
+  if (["requested", "approved", "awaiting_deposit", "confirmed"].includes(booking.status)) addAction("cancel", "Cancel", "danger");
+  if (booking.status === "confirmed") addAction("complete", "Mark completed", "secondary");
+  if (booking.status === "cancelled" && booking.payments.some((payment) => payment.status === "refund_failed")) addAction("retry_refund", "Retry failed refund", "danger");
+  card.append(actions);
+  bookingsNode.append(card);
+}
+async function loadPricing() {
+  try {
+    const config = await api("/api/admin-pricing");
+    const fields = document.getElementById("rateFields");
+    fields.replaceChildren();
+    Object.entries(labels).forEach(([key, label]) => {
+      const wrapper = el("div", undefined, "field");
+      const caption = el("label", label);
+      const input = document.createElement("input");
+      input.type = "number"; input.min = "0"; input.step = "1"; input.required = true;
+      input.name = key; input.value = config.rates[key];
+      if (key.includes("IncludedHours")) input.max = "24";
+      if (currentRole !== "owner") input.disabled = true;
+      wrapper.append(caption, input);
+      fields.append(wrapper);
+    });
+    document.getElementById("saveRates").disabled = currentRole !== "owner";
+    if (currentRole !== "owner") setMessage("pricingMessage", "Only the main administrator can change the rate configuration.", "muted");
+  } catch (error) { setMessage("pricingMessage", error.message, "error"); }
+}
+document.getElementById("pricingForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const rates = Object.fromEntries([...new FormData(event.currentTarget).entries()].map(([key, value]) => [key, Number(value)]));
+  try {
+    await api("/api/admin-pricing", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rates }) });
+    setMessage("pricingMessage", "Pricing configuration saved.", "success");
+  } catch (error) { setMessage("pricingMessage", error.message, "error"); }
+});
+document.getElementById("inviteForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    const result = await api("/api/admin-users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: document.getElementById("inviteEmail").value }) });
+    setMessage("inviteMessage", `Invitation sent to ${result.email}.`, "success");
+    event.currentTarget.reset();
+    loadAdmins();
+  } catch (error) { setMessage("inviteMessage", error.message, "error"); }
+});
+async function loadAdmins() {
+  try {
+    const result = await api("/api/admin-users");
+    const node = document.getElementById("adminList");
+    node.replaceChildren();
+    result.admins.forEach((admin) => {
+      const row = el("div", undefined, "pay-row");
+      row.append(el("span", `${admin.email} · ${admin.active ? "active" : "inactive"}`));
+      if (admin.active) {
+        const button = el("button", "Deactivate", "btn danger"); button.type = "button";
+        button.addEventListener("click", async () => {
+          try { await api("/api/admin-users", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: admin.user_id }) }); loadAdmins(); }
+          catch (error) { setMessage("inviteMessage", error.message, "error"); }
+        });
+        row.append(button);
+      }
+      node.append(row);
+    });
+  } catch (error) { setMessage("inviteMessage", error.message, "error"); }
+}
+function renderNotifications(items) {
+  const node = document.getElementById("notifications");
+  node.replaceChildren();
+  const problems = items.filter((item) => ["failed", "not_configured", "pending"].includes(item.status)).slice(0, 40);
+  if (!problems.length) {
+    node.append(el("p", "No pending or failed notifications.", "success"));
+    return;
+  }
+  problems.forEach((item) => node.append(el("div", `${item.event} · ${item.channel} · ${item.recipient} · ${item.status}${item.last_error ? ` · ${item.last_error}` : ""}`, "pay-row")));
+}
+checkSession();
+</script>
+</body>
+</html>
