@@ -48,7 +48,17 @@ module.exports = async function handler(req, res) {
         headers: { apikey: env("SUPABASE_ANON_KEY"), "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      if (!response.ok) return json(res, 401, { error: "Sign-in failed. Check your credentials." });
+      if (!response.ok) {
+        let providerCode;
+        try {
+          const failure = await response.json();
+          if (typeof failure.code === "string" && /^[a-z0-9_]{1,60}$/.test(failure.code)) providerCode = failure.code;
+        } catch {
+          providerCode = undefined;
+        }
+        console.error("admin_signin_rejected", JSON.stringify({ status: response.status, providerCode }));
+        return json(res, 401, { error: "Sign-in failed. Check your credentials." });
+      }
       stage = "read_sign_in_response";
       const session = await response.json();
       const userEmail = session.user?.email?.toLowerCase();

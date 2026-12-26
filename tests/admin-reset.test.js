@@ -73,6 +73,7 @@ test("sign-in failures log a safe stage without logging credentials", async () =
     APP_URL: "https://zova.example",
     ADMIN_EMAIL: "owner@example.com",
   });
+
   let log;
   console.error = (...args) => { log = args.join(" "); };
   global.fetch = async (url) => {
@@ -89,6 +90,18 @@ test("sign-in failures log a safe stage without logging credentials", async () =
     assert.equal(res.statusCode, 500);
     assert.match(log, /supabase_sign_in/);
     assert.doesNotMatch(log, /example-password|sensitive network error|owner@example.com/);
+    global.fetch = async (url) => String(url).includes("consume_rate_limit")
+      ? new Response("true")
+      : new Response(JSON.stringify({ code: "invalid_credentials", message: "private details" }), { status: 400 });
+    const rejected = responseStub();
+    await handler({
+      method: "POST",
+      headers: { origin: "https://zova.example" },
+      body: { email: "owner@example.com", password: "example-password" },
+    }, rejected);
+    assert.equal(rejected.statusCode, 401);
+    assert.match(log, /invalid_credentials/);
+    assert.doesNotMatch(log, /example-password|private details|owner@example.com/);
   } finally {
     global.fetch = previousFetch;
     console.error = previousError;
