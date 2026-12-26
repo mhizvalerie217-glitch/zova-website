@@ -96,6 +96,23 @@ module.exports = async function handler(req, res) {
     }
     return method(req, res, ["GET", "POST", "PATCH", "DELETE"]);
   } catch (error) {
+    if (error.status === 403 && error.message === "Request origin is not authorised.") {
+      const classifyOrigin = (value) => {
+        if (!value) return "missing";
+        try {
+          const parsed = new URL(value);
+          if (parsed.origin === "https://thezovaedits.online") return "zova_domain";
+          if (parsed.origin === "https://www.thezovaedits.online") return "zova_www";
+          if (parsed.origin === "https://thezovaedits.vercel.app") return "vercel_domain";
+          return "other";
+        } catch { return "invalid"; }
+      };
+      console.error("admin_origin_rejected", JSON.stringify({
+        method: req.method,
+        requestOrigin: classifyOrigin(req.headers.origin),
+        configuredOrigin: classifyOrigin(process.env.APP_URL),
+      }));
+    }
     if (!(Number(error.status) >= 400 && Number(error.status) < 500)) {
       const configName = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_ANON_KEY", "APP_URL", "ADMIN_EMAIL"]
         .includes(error.configName) ? error.configName : undefined;

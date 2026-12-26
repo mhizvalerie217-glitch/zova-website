@@ -119,3 +119,26 @@ test("sign-in failures log a safe stage without logging credentials", async () =
     process.env = previousEnv;
   }
 });
+
+test("origin rejection logs only predefined domain classifications", async () => {
+  const previousError = console.error;
+  const previousEnv = { ...process.env };
+  process.env.APP_URL = "https://thezovaedits.online";
+  let log;
+  console.error = (...args) => { log = args.join(" "); };
+  try {
+    const res = responseStub();
+    await handler({
+      method: "PATCH",
+      headers: { origin: "https://untrusted.example" },
+      body: { token: "private-token", password: "private-password" },
+    }, res);
+    assert.equal(res.statusCode, 403);
+    assert.match(log, /"requestOrigin":"other"/);
+    assert.match(log, /"configuredOrigin":"zova_domain"/);
+    assert.doesNotMatch(log, /untrusted\.example|private-token|private-password/);
+  } finally {
+    console.error = previousError;
+    process.env = previousEnv;
+  }
+});
