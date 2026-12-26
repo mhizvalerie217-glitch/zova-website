@@ -26,7 +26,7 @@
   <section id="resetPanel" class="panel hidden">
     <h1>Set your administrator password</h1>
     <p class="muted">Choose a new password for your ZOVA administrator account.</p>
-    <form id="resetForm">
+    <form id="resetForm" method="post" action="/api/admin-auth">
       <div class="field"><label for="newPassword">New password</label><input id="newPassword" type="password" minlength="8" maxlength="256" autocomplete="new-password" required></div>
       <div class="field"><label for="confirmPassword">Confirm password</label><input id="confirmPassword" type="password" minlength="8" maxlength="256" autocomplete="new-password" required></div>
       <button class="btn" type="submit">Set password</button><p id="resetMessage" class="msg" aria-live="polite"></p>
@@ -136,34 +136,34 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: document.getElementById("loginEmail").value, password: document.getElementById("loginPassword").value }),
     });
-    document.getElementById("resetForm").addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const password = document.getElementById("newPassword").value;
-      if (password !== document.getElementById("confirmPassword").value) {
-        setMessage("resetMessage", "Passwords do not match.", "error");
-        return;
-      }
-      const button = event.currentTarget.querySelector("button");
-      button.disabled = true;
-      try {
-        await api("/api/admin-auth", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token: resetToken, password }),
-        });
-        resetToken = null;
-        event.currentTarget.reset();
-        document.getElementById("resetPanel").classList.add("hidden");
-        loginPanel.classList.remove("hidden");
-        setMessage("loginMessage", "Password set. You can now sign in.", "success");
-      } catch (error) {
-        setMessage("resetMessage", error.message, "error");
-      } finally {
-        button.disabled = false;
-      }
-    });
     showDashboard(session);
   } catch (error) { setMessage("loginMessage", error.message, "error"); }
+});
+document.getElementById("resetForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const password = document.getElementById("newPassword").value;
+  if (password !== document.getElementById("confirmPassword").value) {
+    setMessage("resetMessage", "Passwords do not match.", "error");
+    return;
+  }
+  const button = event.currentTarget.querySelector("button");
+  button.disabled = true;
+  try {
+    await api("/api/admin-auth", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: resetToken, password }),
+    });
+    resetToken = null;
+    event.currentTarget.reset();
+    document.getElementById("resetPanel").classList.add("hidden");
+    loginPanel.classList.remove("hidden");
+    setMessage("loginMessage", "Password set. You can now sign in.", "success");
+  } catch (error) {
+    setMessage("resetMessage", error.message, "error");
+  } finally {
+    button.disabled = false;
+  }
 });
 document.getElementById("logout").addEventListener("click", async () => {
   await fetch("/api/admin-auth", { method: "DELETE" });
