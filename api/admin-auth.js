@@ -6,6 +6,7 @@ const {
 } = require("../lib/server");
 
 module.exports = async function handler(req, res) {
+  let stage = "start";
   try {
     if (req.method === "PATCH") {
       assertSameOrigin(req);
@@ -33,26 +34,32 @@ module.exports = async function handler(req, res) {
       return json(res, 200, { message: "Password updated. Sign in with your new password." });
     }
     if (req.method === "POST") {
+      stage = "check_origin";
       assertSameOrigin(req);
+      stage = "rate_limit";
       if (!(await rateLimit(req, "admin-login", 8, 900))) return json(res, 429, { error: "Too many sign-in attempts. Try again later." });
       const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
       const password = typeof req.body?.password === "string" ? req.body.password : "";
       if (!email || !password || password.length > 256) return json(res, 400, { error: "Enter your admin email and password." });
       const base = env("SUPABASE_URL").replace(/\/$/, "");
+      stage = "supabase_sign_in";
       const response = await fetch(`${base}/auth/v1/token?grant_type=password`, {
         method: "POST",
         headers: { apikey: env("SUPABASE_ANON_KEY"), "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
       if (!response.ok) return json(res, 401, { error: "Sign-in failed. Check your credentials." });
+      stage = "read_sign_in_response";
       const session = await response.json();
       const userEmail = session.user?.email?.toLowerCase();
+      stage = "check_admin_access";
       let role = userEmail === env("ADMIN_EMAIL").toLowerCase() ? "owner" : null;
       if (!role) {
         const admins = await supabase(`/rest/v1/admin_users?select=user_id,role&user_id=eq.${encodeURIComponent(session.user.id)}&active=eq.true&limit=1`);
         if (!admins.data?.length) return json(res, 403, { error: "This account is not an authorised ZOVA administrator." });
         role = admins.data[0].role;
       }
+      stage = "set_session_cookies";
       res.setHeader("Set-Cookie", [
         cookie("zova_admin_access", session.access_token, Math.min(session.expires_in || 3600, 3600)),
         cookie("zova_admin_refresh", session.refresh_token, 60 * 60 * 24 * 30),
@@ -73,6 +80,9 @@ module.exports = async function handler(req, res) {
     }
     return method(req, res, ["GET", "POST", "PATCH", "DELETE"]);
   } catch (error) {
+    if (!(Number(error.status) >= 400 && Number(error.status) < 500)) {
+      console.error("admin_auth_failure", JSON.stringify({ method: req.method, stage, status: Number(error.status) || null }));
+    }
     errorResponse(res, error);
   }
 };

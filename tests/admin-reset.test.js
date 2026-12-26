@@ -22,6 +22,7 @@ test("password reset only updates an authorized admin using their own recovery t
     APP_URL: "https://zova.example",
     ADMIN_EMAIL: "owner@example.com",
   });
+
   let email = "owner@example.com";
   let updates = 0;
   global.fetch = async (url, options = {}) => {
@@ -57,6 +58,40 @@ test("password reset only updates an authorized admin using their own recovery t
     assert.equal(updates, 1);
   } finally {
     global.fetch = previousFetch;
+    process.env = previousEnv;
+  }
+});
+
+test("sign-in failures log a safe stage without logging credentials", async () => {
+  const previousFetch = global.fetch;
+  const previousError = console.error;
+  const previousEnv = { ...process.env };
+  Object.assign(process.env, {
+    SUPABASE_URL: "https://supabase.example",
+    SUPABASE_ANON_KEY: "test-anon",
+    SUPABASE_SERVICE_ROLE_KEY: "test-service",
+    APP_URL: "https://zova.example",
+    ADMIN_EMAIL: "owner@example.com",
+  });
+  let log;
+  console.error = (...args) => { log = args.join(" "); };
+  global.fetch = async (url) => {
+    if (String(url).includes("consume_rate_limit")) return new Response("true");
+    throw new Error("sensitive network error");
+  };
+  try {
+    const res = responseStub();
+    await handler({
+      method: "POST",
+      headers: { origin: "https://zova.example" },
+      body: { email: "owner@example.com", password: "example-password" },
+    }, res);
+    assert.equal(res.statusCode, 500);
+    assert.match(log, /supabase_sign_in/);
+    assert.doesNotMatch(log, /example-password|sensitive network error|owner@example.com/);
+  } finally {
+    global.fetch = previousFetch;
+    console.error = previousError;
     process.env = previousEnv;
   }
 });
