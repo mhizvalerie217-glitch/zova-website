@@ -67,8 +67,9 @@ booking and admin operation:
 - `CRON_SECRET` (a long random value used to authorize the scheduled reminder
   function)
 
-  The hourly Vercel Cron requires a Vercel plan that supports hourly scheduled
-  functions. It retries queued notifications and sends payment-deadline updates.
+  The notification and deadline Cron runs once daily at 09:00 West Africa Time
+  (08:00 UTC), which is supported on Vercel Hobby. Notification retries and
+  payment-deadline updates may take up to a day to process.
 
 The browser uses only same-origin API endpoints; secrets stay in server
 environment variables. Deploying this repository to the confirmed Vercel
@@ -101,7 +102,7 @@ sent only when a customer opts in. Admin request alerts use
 Email/WhatsApp credentials and approved template names are not present in the
 repository. Until configured, notification attempts are explicitly marked
 `not_configured`; they are visible in the admin dashboard and retried by the
-hourly Vercel Cron. Failed sends are retried up to five times.
+daily Vercel Cron. Failed sends are retried up to five times.
 
 ## Local checks
 

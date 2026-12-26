@@ -7,6 +7,19 @@ function hashToken(token) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
+function currentPaymentStatus(booking, nowMs = Date.now()) {
+  if (booking.status !== "confirmed" || booking.payment_status !== "deposit_paid" || !booking.event_start) {
+    return booking;
+  }
+  const eventEnd = new Date(booking.event_start).getTime() + Number(booking.duration_hours) * 3600000;
+  if (eventEnd > nowMs) return booking;
+  return {
+    ...booking,
+    payment_status: "balance_due",
+    balance_deadline: booking.balance_deadline || new Date(eventEnd + 24 * 60 * 60 * 1000).toISOString(),
+  };
+}
+
 module.exports = async function handler(req, res) {
   if (method(req, res, ["POST"])) return;
   try {
@@ -27,7 +40,7 @@ module.exports = async function handler(req, res) {
     const booking = bookingResult.data?.[0];
     if (!booking) return json(res, 404, { error: "Booking not found." });
     json(res, 200, {
-      booking,
+      booking: currentPaymentStatus(booking),
       messages: messagesResult.data || [],
       payments: (paymentsResult.data || []).map((payment) => ({
         purpose: payment.purpose,
@@ -41,3 +54,5 @@ module.exports = async function handler(req, res) {
     errorResponse(res, error);
   }
 };
+
+module.exports.currentPaymentStatus = currentPaymentStatus;

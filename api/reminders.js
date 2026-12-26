@@ -2,6 +2,7 @@
 
 const { notifyEmail, notifyWhatsApp, openPayload, sendEmail, sendWhatsApp } = require("../lib/notifications");
 const { env, errorResponse, json, method, supabase } = require("../lib/server");
+const { shouldSendBalanceReminder, shouldSendDepositReminder } = require("../lib/reminder-windows");
 
 async function alreadyQueued(bookingId, event) {
   const result = await supabase(`/rest/v1/notification_jobs?select=id&booking_id=eq.${bookingId}&event=eq.${event}&limit=1`);
@@ -51,8 +52,7 @@ module.exports = async function handler(req, res) {
     for (const booking of result.data || []) {
       const now = Date.now();
       if (booking.payment_status === "deposit_due" && booking.deposit_deadline) {
-        const remaining = new Date(booking.deposit_deadline).getTime() - now;
-        if (remaining <= 6 * 60 * 60 * 1000 && remaining > -24 * 60 * 60 * 1000
+        if (shouldSendDepositReminder(new Date(booking.deposit_deadline).getTime(), now)
           && !(await alreadyQueued(booking.id, "deposit_due_reminder"))) {
           await notifyEmail(booking.id, "deposit_due_reminder", booking.customer_email,
             `ZOVA deposit deadline: ${booking.reference}`,
@@ -64,10 +64,20 @@ module.exports = async function handler(req, res) {
           headers: { Prefer: "return=minimal" },
         });
       }
-      if (booking.payment_status === "deposit_paid" && booking.event_start) {
+      if (["deposit_paid", "balance_due"].includes(booking.payment_status) && booking.event_start) {
         const eventEnd = new Date(booking.event_start).getTime() + Number(booking.duration_hours) * 3600000;
+        if (shouldSendBalanceReminder(eventEnd, now) && !(await alreadyQueued(booking.id, "balance_due"))) {
+          await Promise.all([
+            notifyEmail(booking.id, "balance_due", booking.customer_email,
+              `ZOVA balance due: ${booking.reference}`,
+              `Your remaining 40% balance will be due within 24 hours after the event. You can pay after the event ends.`),
+            notifyWhatsApp(booking.id, "balance_due", booking.whatsapp_opt_in ? booking.customer_phone : null,
+              process.env.WHATSAPP_TEMPLATE_BALANCE_DUE, [booking.reference]),
+          ]);
+          notified += 1;
+        }
         if (eventEnd <= now) {
-          await supabase(`/rest/v1/bookings?id=eq.${booking.id}&payment_status=eq.deposit_paid`, {
+          if (booking.payment_status === "deposit_paid") await supabase(`/rest/v1/bookings?id=eq.${booking.id}&payment_status=eq.deposit_paid`, {
             method: "PATCH",
             headers: { Prefer: "return=minimal" },
             body: JSON.stringify({
@@ -77,19 +87,6 @@ module.exports = async function handler(req, res) {
             }),
           });
           booking.payment_status = "balance_due";
-        }
-      }
-      if (booking.payment_status === "balance_due" && booking.event_start) {
-        const eventEnd = new Date(booking.event_start).getTime() + Number(booking.duration_hours) * 3600000;
-        if (eventEnd <= now && !(await alreadyQueued(booking.id, "balance_due"))) {
-          await Promise.all([
-            notifyEmail(booking.id, "balance_due", booking.customer_email,
-              `ZOVA balance due: ${booking.reference}`,
-              `Your remaining 40% balance for booking ${booking.reference} is due within 24 hours after the event.`),
-            notifyWhatsApp(booking.id, "balance_due", booking.whatsapp_opt_in ? booking.customer_phone : null,
-              process.env.WHATSAPP_TEMPLATE_BALANCE_DUE, [booking.reference]),
-          ]);
-          notified += 1;
         }
       }
     }
