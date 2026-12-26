@@ -7,6 +7,31 @@ const {
 
 module.exports = async function handler(req, res) {
   try {
+    if (req.method === "PATCH") {
+      assertSameOrigin(req);
+      if (!(await rateLimit(req, "admin-password-reset", 8, 900))) return json(res, 429, { error: "Too many attempts. Try again later." });
+      const { token, password } = req.body || {};
+      if (typeof token !== "string" || token.length < 20 || token.length > 4096
+        || typeof password !== "string" || password.length < 8 || password.length > 256) {
+        return json(res, 400, { error: "Use a valid reset link and a password of at least 8 characters." });
+      }
+      const base = env("SUPABASE_URL").replace(/\/$/, "");
+      const headers = { apikey: env("SUPABASE_ANON_KEY"), Authorization: `Bearer ${token}` };
+      const identity = await fetch(`${base}/auth/v1/user`, { headers });
+      if (!identity.ok) return json(res, 401, { error: "This link is invalid or expired. Request a new reset email." });
+      const user = await identity.json();
+      if (user.email?.toLowerCase() !== env("ADMIN_EMAIL").toLowerCase()) {
+        const admins = await supabase(`/rest/v1/admin_users?select=user_id&user_id=eq.${encodeURIComponent(user.id)}&active=eq.true&limit=1`);
+        if (!admins.data?.length) return json(res, 403, { error: "This account is not an authorised ZOVA administrator." });
+      }
+      const updated = await fetch(`${base}/auth/v1/user`, {
+        method: "PUT",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      if (!updated.ok) return json(res, 400, { error: "Password could not be updated. Request a new reset email or choose a different password." });
+      return json(res, 200, { message: "Password updated. Sign in with your new password." });
+    }
     if (req.method === "POST") {
       assertSameOrigin(req);
       if (!(await rateLimit(req, "admin-login", 8, 900))) return json(res, 429, { error: "Too many sign-in attempts. Try again later." });
@@ -46,7 +71,7 @@ module.exports = async function handler(req, res) {
       ]);
       return json(res, 200, { message: "Signed out." });
     }
-    return method(req, res, ["GET", "POST", "DELETE"]);
+    return method(req, res, ["GET", "POST", "PATCH", "DELETE"]);
   } catch (error) {
     errorResponse(res, error);
   }

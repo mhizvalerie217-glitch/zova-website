@@ -23,6 +23,15 @@
       <button class="btn" type="submit">Sign in</button><p id="loginMessage" class="msg" aria-live="polite"></p>
     </form>
   </section>
+  <section id="resetPanel" class="panel hidden">
+    <h1>Set your administrator password</h1>
+    <p class="muted">Choose a new password for your ZOVA administrator account.</p>
+    <form id="resetForm">
+      <div class="field"><label for="newPassword">New password</label><input id="newPassword" type="password" minlength="8" maxlength="256" autocomplete="new-password" required></div>
+      <div class="field"><label for="confirmPassword">Confirm password</label><input id="confirmPassword" type="password" minlength="8" maxlength="256" autocomplete="new-password" required></div>
+      <button class="btn" type="submit">Set password</button><p id="resetMessage" class="msg" aria-live="polite"></p>
+    </form>
+  </section>
   <div id="dashboard" class="hidden">
     <section class="grid" id="summary"></section>
     <section class="panel">
@@ -56,6 +65,13 @@ const loginPanel = document.getElementById("loginPanel");
 const dashboard = document.getElementById("dashboard");
 const adminIdentity = document.getElementById("adminIdentity");
 const bookingsNode = document.getElementById("bookings");
+const authFragment = new URLSearchParams(location.hash.slice(1));
+let resetToken = ["recovery", "invite"].includes(authFragment.get("type")) ? authFragment.get("access_token") : null;
+if (resetToken) {
+  history.replaceState(null, "", location.pathname + location.search);
+  loginPanel.classList.add("hidden");
+  document.getElementById("resetPanel").classList.remove("hidden");
+}
 const labels = {
   photographyFirstPersonPerHour: "Photography — first person / hour",
   photographyAdditionalPersonPerHour: "Photography — each additional person / hour",
@@ -119,6 +135,32 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: document.getElementById("loginEmail").value, password: document.getElementById("loginPassword").value }),
+    });
+    document.getElementById("resetForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const password = document.getElementById("newPassword").value;
+      if (password !== document.getElementById("confirmPassword").value) {
+        setMessage("resetMessage", "Passwords do not match.", "error");
+        return;
+      }
+      const button = event.currentTarget.querySelector("button");
+      button.disabled = true;
+      try {
+        await api("/api/admin-auth", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: resetToken, password }),
+        });
+        resetToken = null;
+        event.currentTarget.reset();
+        document.getElementById("resetPanel").classList.add("hidden");
+        loginPanel.classList.remove("hidden");
+        setMessage("loginMessage", "Password set. You can now sign in.", "success");
+      } catch (error) {
+        setMessage("resetMessage", error.message, "error");
+      } finally {
+        button.disabled = false;
+      }
     });
     showDashboard(session);
   } catch (error) { setMessage("loginMessage", error.message, "error"); }
@@ -461,7 +503,7 @@ function renderNotifications(items) {
   }
   problems.forEach((item) => node.append(el("div", `${item.event} · ${item.channel} · ${item.recipient} · ${item.status}${item.last_error ? ` · ${item.last_error}` : ""}`, "pay-row")));
 }
-checkSession();
+if (!resetToken) checkSession();
 </script>
 </body>
 </html>

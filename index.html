@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#5b2b91">
 <title>ZOVA — Be present. We'll capture the memories.</title>
+<script>
+const authFragment = new URLSearchParams(location.hash.slice(1));
+if (["recovery", "invite"].includes(authFragment.get("type")) && authFragment.has("access_token")) {
+  location.replace(`/admin.html${location.hash}`);
+}
+</script>
 <style>
 :root{--purple:#9148f5;--deep:#241238;--lav:#eee3ff;--pale:#faf7ff;--ink:#21172b;--muted:#756a7e;--white:#fff;--line:#e8def4}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:#fff;line-height:1.55}

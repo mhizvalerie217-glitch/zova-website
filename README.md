@@ -49,6 +49,8 @@ payment attempt is pending and after a payment has been received.
 4. Add `https://thezovaedits.vercel.app/admin.html` to the Supabase Auth redirect
    URL allowlist. Configure Auth password rules and Supabase Auth email delivery.
    Do not expose the service-role key in the browser or commit it to the repository.
+   Password recovery links landing on the homepage are forwarded to the admin
+   password setup page. After setting a password, administrators sign in normally.
 
 Customer tracking tokens are high-entropy, stored only as hashes, expire after
 one year and travel in URL fragments rather than server-visible query strings.

@@ -1,0 +1,62 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const handler = require("../api/admin-auth");
+
+function responseStub() {
+  return {
+    statusCode: 0,
+    setHeader() {},
+    end(value) { this.body = value; },
+  };
+}
+
+test("password reset only updates an authorized admin using their own recovery token", async () => {
+  const previousFetch = global.fetch;
+  const previousEnv = { ...process.env };
+  Object.assign(process.env, {
+    SUPABASE_URL: "https://supabase.example",
+    SUPABASE_ANON_KEY: "test-anon",
+    SUPABASE_SERVICE_ROLE_KEY: "test-service",
+    APP_URL: "https://zova.example",
+    ADMIN_EMAIL: "owner@example.com",
+  });
+  let email = "owner@example.com";
+  let updates = 0;
+  global.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target.includes("consume_rate_limit")) return new Response("true");
+    if (target.includes("admin_users")) return new Response("[]");
+    if (target.endsWith("/auth/v1/user") && options.method === "PUT") {
+      assert.equal(options.headers.Authorization, `Bearer ${"a".repeat(40)}`);
+      updates++;
+      return new Response("{}");
+    }
+    if (target.endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "user-id", email }));
+    throw new Error(`Unexpected request: ${target}`);
+  };
+  const request = {
+    method: "PATCH",
+    headers: { origin: "https://zova.example", "x-forwarded-for": "192.0.2.1" },
+    body: { token: "a".repeat(40), password: "example-password" },
+  };
+  try {
+    const ok = responseStub();
+    await handler(request, ok);
+    assert.equal(ok.statusCode, 200);
+    assert.equal(updates, 1);
+    email = "other@example.com";
+    const denied = responseStub();
+    await handler(request, denied);
+    assert.equal(denied.statusCode, 403);
+    assert.equal(updates, 1);
+    const wrongOrigin = responseStub();
+    await handler({ ...request, headers: { origin: "https://other.example" } }, wrongOrigin);
+    assert.equal(wrongOrigin.statusCode, 403);
+    assert.equal(updates, 1);
+  } finally {
+    global.fetch = previousFetch;
+    process.env = previousEnv;
+  }
+});
