@@ -81,7 +81,14 @@ module.exports = async function handler(req, res) {
     return method(req, res, ["GET", "POST", "PATCH", "DELETE"]);
   } catch (error) {
     if (!(Number(error.status) >= 400 && Number(error.status) < 500)) {
-      console.error("admin_auth_failure", JSON.stringify({ method: req.method, stage, status: Number(error.status) || null }));
+      const configName = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_ANON_KEY", "APP_URL", "ADMIN_EMAIL"]
+        .includes(error.configName) ? error.configName : undefined;
+      const networkCode = typeof error.cause?.code === "string" && /^[A-Z0-9_]{1,30}$/.test(error.cause.code)
+        ? error.cause.code : undefined;
+      console.error("admin_auth_failure", JSON.stringify({
+        method: req.method, stage, status: Number(error.status) || null,
+        configName, providerCode: error.providerCode, networkCode,
+      }));
     }
     errorResponse(res, error);
   }
