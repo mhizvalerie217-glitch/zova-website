@@ -102,6 +102,17 @@ test("sign-in failures log a safe stage without logging credentials", async () =
     assert.equal(rejected.statusCode, 401);
     assert.match(log, /invalid_credentials/);
     assert.doesNotMatch(log, /example-password|private details|owner@example.com/);
+    global.fetch = async (url) => String(url).includes("consume_rate_limit")
+      ? new Response("true")
+      : new Response(JSON.stringify({ message: "Invalid API key" }), { status: 400 });
+    const invalidKey = responseStub();
+    await handler({
+      method: "POST",
+      headers: { origin: "https://zova.example" },
+      body: { email: "owner@example.com", password: "example-password" },
+    }, invalidKey);
+    assert.equal(invalidKey.statusCode, 401);
+    assert.match(log, /invalid_api_key/);
   } finally {
     global.fetch = previousFetch;
     console.error = previousError;

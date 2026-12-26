@@ -50,13 +50,19 @@ module.exports = async function handler(req, res) {
       });
       if (!response.ok) {
         let providerCode;
+        let providerReason;
         try {
           const failure = await response.json();
           if (typeof failure.code === "string" && /^[a-z0-9_]{1,60}$/.test(failure.code)) providerCode = failure.code;
+          const message = String(failure.msg || failure.message || failure.error_description || "").toLowerCase();
+          if (message.includes("invalid api key")) providerReason = "invalid_api_key";
+          else if (message.includes("invalid login credentials")) providerReason = "invalid_credentials";
+          else if (message.includes("email not confirmed")) providerReason = "email_not_confirmed";
+          else if (message.includes("email") && message.includes("not enabled")) providerReason = "email_auth_disabled";
         } catch {
           providerCode = undefined;
         }
-        console.error("admin_signin_rejected", JSON.stringify({ status: response.status, providerCode }));
+        console.error("admin_signin_rejected", JSON.stringify({ status: response.status, providerCode, providerReason }));
         return json(res, 401, { error: "Sign-in failed. Check your credentials." });
       }
       stage = "read_sign_in_response";
