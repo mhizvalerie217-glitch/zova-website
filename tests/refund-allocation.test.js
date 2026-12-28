@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { calculateRefundAllocation } = require("../lib/refund-allocation");
-const preview = require("../api/admin-refund-preview");
+const preview = require("../handlers/admin-refund-preview");
 
 test("creative responsibility allocates 60% of the refund to the creative", () => {
   assert.deepEqual(calculateRefundAllocation(10_000_000, 2_000_000, "creative"), {

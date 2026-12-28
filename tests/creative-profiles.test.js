@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const creatives = require("../api/creatives");
-const adminCreatives = require("../api/admin-creatives");
+const adminCreatives = require("../handlers/admin-creatives");
 const bookings = require("../api/bookings");
 
 function response() {

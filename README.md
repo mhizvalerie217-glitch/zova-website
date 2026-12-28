@@ -29,6 +29,8 @@ The existing ZOVA website is retained as a static page. Vercel serves it and the
 dependency-free Node.js serverless functions under `api/`. Supabase is the
 database and admin identity provider; Paystack is used for payment initiation,
 server verification, signed webhooks and eligible cancellation refunds.
+Administrative API routes share one Vercel function via rewrites in
+`vercel.json`; their individual handlers are in `handlers/`.
 
 ## Booking and price rules
 
