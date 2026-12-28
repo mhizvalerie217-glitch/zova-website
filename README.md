@@ -34,11 +34,10 @@ Administrative API routes share one Vercel function via rewrites in
 
 ## Homepage content
 
-The supplied founder portrait is stored at `assets/founder.png` and referenced
-unchanged from the founder section. Replace the background and achievements copy
-only when verified details are provided. Add approved Lagos photography, actual
-social accounts, published terms and a privacy policy when supplied; the homepage
-currently links to email requests rather than invented policies.
+The ZOVA logo is stored directly at `assets/zova-logo.jpg` and used unchanged on
+the entry gate. Add approved Lagos photography, actual social accounts, published
+terms and a privacy policy when supplied; the homepage currently links to email
+requests rather than invented policies.
 
 ## Booking and price rules
 

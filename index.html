@@ -12,7 +12,7 @@ if (["recovery", "invite"].includes(authFragment.get("type")) && authFragment.ha
 }
 </script>
 <style>
-:root{--purple:#9148f5;--deep:#241238;--lav:#eee3ff;--lavender:#c8a8d8;--gold:#c8a96b;--gold-light:#eadabd;--pale:#faf7ff;--ink:#21172b;--muted:#756a7e;--white:#fff;--line:#e8def4}
+:root{--purple:#9148f5;--deep:#241238;--lav:#e9dcf3;--lavender:#c8a8d8;--gold:#c8a96b;--gold-light:#eadabd;--pale:#f4edf8;--ink:#21172b;--muted:#756a7e;--white:#fff;--line:#e8def4}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:#fff;line-height:1.55}
 a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
 header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
@@ -37,24 +37,46 @@ footer{background:#21102f;color:#fff;padding:38px 0}.foot{display:flex;justify-c
 html{scroll-padding-top:90px}body{line-height:1.6}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ac86db;outline-offset:3px}
 .wrap{width:min(1200px,calc(100% - 48px))}header{background:rgba(255,255,255,.97)}.nav{height:78px;gap:24px}.logo-mark{font-size:1.35rem;letter-spacing:.18em;color:#6332a6}.navlinks{margin-left:auto;gap:30px;font-weight:600}.nav .btn{padding:11px 20px;font-size:.88rem}.menu-toggle{display:none}
 .btn{background:#6332a6;transition:background .2s,transform .2s}.btn.outline{background:transparent;color:var(--deep);border-color:#bcaacb}.btn.outline:hover{background:#eee7f7;color:var(--deep)}
-.btn:not(.outline){box-shadow:0 8px 22px #6c36b322}.text-link{color:#6332a6}.eyebrow{color:#84609d}.hero-note span{background:var(--gold)}.visual-pill{border-color:var(--gold-light);color:#fff}.service-icon{background:linear-gradient(135deg,#f1e8f7,var(--gold-light));color:#6332a6}.creative-avatar{background:linear-gradient(135deg,#f1e8f7,var(--gold-light));border:1px solid #dcc58f}.step-number{color:#a28aa9}.founder{background:linear-gradient(120deg,#f8f3fb 0%,#fff 58%,#f6edd8 100%)}.founder-photo{border:1px solid var(--gold-light);box-shadow:0 22px 55px #4d2c6918}.founder-achievements{border-top-color:#decda8}.footer-bottom{border-top-color:#d0b77755}
+.btn:not(.outline){box-shadow:0 8px 22px #6c36b322}.text-link{color:#6332a6}.eyebrow{color:#84609d}.hero-note span{background:var(--gold)}.visual-pill{border-color:var(--gold-light);color:#fff}.service-icon{background:linear-gradient(135deg,#f1e8f7,var(--gold-light));color:#6332a6}.creative-avatar{background:linear-gradient(135deg,#f1e8f7,var(--gold-light));border:1px solid #dcc58f}.step-number{color:#a28aa9}.footer-bottom{border-top-color:#d0b77755}
 section{padding:96px 0}section::before{display:none}.eyebrow{font-size:.72rem;letter-spacing:.16em}.section-head h2{font-size:clamp(2rem,3.8vw,3rem);letter-spacing:-.03em}.section-head p{font-size:1rem}
-.hero{padding:76px 0 66px;background:#f7f3fa}.hero-grid{grid-template-columns:1fr .95fr;gap:72px}.hero h1{font-size:clamp(3rem,5.4vw,5rem);line-height:1.06}.hero p{font-size:1.04rem;max-width:510px}.hero-note{display:flex;align-items:center;gap:10px;margin-top:30px;color:#625b6b;font-size:.83rem}.hero-note span{display:inline-block;width:7px;height:7px;border-radius:50%;background:#7d4cb9}
+.hero{padding:76px 0 66px;background:linear-gradient(135deg,#bda6d2,#f1e8f7)}.hero-grid{grid-template-columns:1fr .95fr;gap:72px}.hero h1{font-size:clamp(3rem,5.4vw,5rem);line-height:1.06}.hero p{font-size:1.04rem;max-width:510px}.hero-note{display:flex;align-items:center;gap:10px;margin-top:30px;color:#625b6b;font-size:.83rem}.hero-note span{display:inline-block;width:7px;height:7px;border-radius:50%;background:#7d4cb9}
 .visual{min-height:450px;background:linear-gradient(150deg,#352044,#6f4a8f 60%,#c4aed1);box-shadow:none;border-radius:28px}.visual:before{width:64%;height:86%;left:18%;top:7%;border-color:#ffffff42}.visual:after{width:38%;height:53%;right:-4%;bottom:3%;border-color:#ffffff35}.visual-card{left:8%;right:8%;top:8%;bottom:8%;padding:28px;background:#2412381a}.visual-card .big{font-size:clamp(2.5rem,4vw,3.8rem)}.visual-card small{font-size:.68rem}.visual-pill{font-size:.75rem}
 .services-intro{display:flex;justify-content:space-between;align-items:end;gap:24px}.services-intro .section-head{margin-bottom:34px}.text-link{color:#6332a6;font-weight:700;font-size:.9rem}.services-intro>.text-link{margin-bottom:40px}
 .cards{gap:14px}.service{border-radius:18px;padding:24px;min-height:190px}.service:hover{transform:translateY(-2px);box-shadow:0 12px 28px #32144f0d}.service-icon{width:40px;height:40px;border-radius:12px;font-size:1rem}.service h3{font-size:1rem}
-.discover{background:#f8f6fb}.discover-heading{display:flex;justify-content:space-between;gap:24px;align-items:end}.discover-heading .section-head{margin-bottom:30px}.creative-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.creative-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;min-width:0}.creative-avatar{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#eee7f7;color:#6332a6;font:600 1.15rem Georgia,serif}.creative-card h3{margin:18px 0 5px;font-size:1.05rem;overflow-wrap:anywhere}.creative-card p{color:var(--muted);font-size:.88rem;margin:0 0 14px}.creative-card a{font-size:.86rem;font-weight:700;color:#6332a6}.creative-status{color:var(--muted);font-size:.9rem}.discover-foot{margin:24px 0 0;color:var(--muted);font-size:.9rem}
+.discover{background:#efe5f6}.discover-heading{display:flex;justify-content:space-between;gap:24px;align-items:end}.discover-heading .section-head{margin-bottom:30px}.creative-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.creative-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;min-width:0}.creative-avatar{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#eee7f7;color:#6332a6;font:600 1.15rem Georgia,serif}.creative-card h3{margin:18px 0 5px;font-size:1.05rem;overflow-wrap:anywhere}.creative-card p{color:var(--muted);font-size:.88rem;margin:0 0 14px}.creative-card a{font-size:.86rem;font-weight:700;color:#6332a6}.creative-status{color:var(--muted);font-size:.9rem}.discover-foot{margin:24px 0 0;color:var(--muted);font-size:.9rem}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}.step{border-top:1px solid #dcd0e5;padding-top:22px}.step-number{font:500 1.6rem Georgia,serif;color:#9e7abf}.step h3{font-size:1.05rem;margin:12px 0 8px}.step p{color:var(--muted);margin:0;font-size:.92rem}
-.booking-aside{background:#2d1b40}.faq article{background:#fff}.founder{background:linear-gradient(120deg,#f6f1fa,#fff)}.founder-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:72px;align-items:center}.founder-photo{min-height:410px;border-radius:22px;background:linear-gradient(145deg,#e1d4eb,#f2eaf7);display:flex;align-items:end;padding:24px;color:#675674}.founder-photo:has(img){position:relative;overflow:hidden;aspect-ratio:4/5;padding:0}.founder-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.founder-copy h2{font:500 clamp(2.2rem,4vw,3.4rem)/1.1 Georgia,serif;letter-spacing:-.03em;color:var(--deep);margin:10px 0 20px}.founder-copy p{color:#625a69}.founder-name{font-weight:750;color:var(--deep)!important;margin:24px 0 0}.founder-title{font-size:.88rem;margin:0}.founder-achievements{border-top:1px solid #e1d5e8;margin-top:25px;padding-top:18px}.founder-achievements h3{font-size:.88rem;margin:0 0 6px}.founder-achievements p{font-size:.88rem;margin:0}
+.booking-aside{background:#2d1b40}.faq article{background:#fff}
 .field input[type="checkbox"],.field input[type="radio"]{width:auto;padding:0}
 .booking>*,.field input,.field select,.field textarea{min-width:0}
 footer{background:#241632;padding:58px 0 22px}.foot{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:36px;align-items:start}.foot .logo-mark{color:#fff}.foot h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;margin:4px 0 15px;color:#dfcfee}.foot p,.foot a:not(.logo){color:#d4c8dd;font-size:.9rem}.foot a:not(.logo){display:block;margin:8px 0}.foot a:hover{text-decoration:underline}.footer-bottom{border-top:1px solid #ffffff24;margin-top:38px;padding-top:18px;display:flex;justify-content:space-between;gap:16px;color:#c9b9d5;font-size:.8rem}
-@media(max-width:760px){.wrap{width:min(100% - 36px,1200px)}.nav{height:auto;min-height:68px;flex-wrap:wrap;gap:0}.menu-toggle{display:inline-flex;margin-left:auto;border:1px solid var(--line);border-radius:9px;padding:8px 12px;color:var(--deep);background:#fff;font:inherit;font-weight:700}.navlinks{display:none;order:3;flex:0 0 100%;margin:0;padding:12px 0 18px;flex-direction:column;align-items:stretch;gap:0}.navlinks.open{display:flex}.navlinks a,.navlinks a:nth-child(2){display:block;padding:10px 0;font-size:.94rem}.nav .btn{margin-left:10px;padding:9px 14px}.hero{padding:58px 0}.hero-grid,.founder-grid{grid-template-columns:1fr;gap:36px}.booking{grid-template-columns:minmax(0,1fr)}.hero h1{font-size:clamp(2.8rem,10vw,4rem)}.visual{min-height:300px}.creative-grid,.steps{grid-template-columns:1fr 1fr}.foot{grid-template-columns:1fr 1fr}.foot>div:first-child{grid-column:1/-1}section{padding:68px 0}.founder-photo{min-height:300px}}
+@media(max-width:760px){.wrap{width:min(100% - 36px,1200px)}.nav{height:auto;min-height:68px;flex-wrap:wrap;gap:0}.menu-toggle{display:inline-flex;margin-left:auto;border:1px solid var(--line);border-radius:9px;padding:8px 12px;color:var(--deep);background:#fff;font:inherit;font-weight:700}.navlinks{display:none;order:3;flex:0 0 100%;margin:0;padding:12px 0 18px;flex-direction:column;align-items:stretch;gap:0}.navlinks.open{display:flex}.navlinks a,.navlinks a:nth-child(2){display:block;padding:10px 0;font-size:.94rem}.nav .btn{margin-left:10px;padding:9px 14px}.hero{padding:58px 0}.hero-grid{grid-template-columns:1fr;gap:36px}.booking{grid-template-columns:minmax(0,1fr)}.hero h1{font-size:clamp(2.8rem,10vw,4rem)}.visual{min-height:300px}.creative-grid,.steps{grid-template-columns:1fr 1fr}.foot{grid-template-columns:1fr 1fr}.foot>div:first-child{grid-column:1/-1}section{padding:68px 0}}
 @media(max-width:460px){.creative-grid,.steps,.foot{grid-template-columns:1fr}.foot>div:first-child{grid-column:auto}.services-intro,.discover-heading{display:block}.services-intro>.text-link{display:inline-block;margin:0 0 25px}.founder-grid{gap:28px}.footer-bottom{flex-direction:column}.nav .btn{font-size:.78rem}.menu-toggle{font-size:.8rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+.zovaSite.hidden,.entryGate.hidden{display:none!important}
+body{background:#f4edf8}.zovaSite{background:#f4edf8}
+body.entry-open{overflow:hidden}
+.entryGate{position:fixed;inset:0;z-index:1000;background:#b4a0ca;display:grid;place-items:center;padding:24px}
+.entryInner{width:min(720px,100%);min-height:min(720px,calc(100vh - 48px));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.entryImage{width:min(520px,78vw);max-height:58vh;object-fit:contain}
+.entryPrompt{margin:20px 0 18px;font:500 clamp(1.55rem,4vw,2.4rem)/1.15 Georgia,serif;color:#26163b}
+.entryActions{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(520px,100%)}
+.entryActions a{min-height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;border:1px solid #5d456e}
+.entryActions .creativeEntry{background:#fff;color:#2e1a3e}.entryActions .clientEntry{background:#c8a96b;color:#26163b;border-color:#c8a96b}
+@media(max-width:460px){.entryGate{padding:12px}.entryInner{min-height:calc(100vh - 24px)}.entryImage{width:min(440px,92vw);max-height:50vh}.entryActions{grid-template-columns:1fr}.entryPrompt{margin:14px 0}}
 </style>
 </head>
 <body>
+<section class="entryGate" id="entryGate" aria-label="Choose how to enter ZOVA">
+  <div class="entryInner">
+    <img class="entryImage" src="/assets/zova-logo.jpg" alt="ZOVA — Your Personal Media">
+    <p class="entryPrompt">How would you like to enter ZOVA?</p>
+    <div class="entryActions">
+      <a class="creativeEntry" href="/creative.html">I’m a creative</a>
+      <a class="clientEntry" href="#home" id="clientEntry">I’m looking to book</a>
+    </div>
+  </div>
+</section>
+<div class="zovaSite hidden" id="zovaSite">
 <header><div class="wrap nav"><a class="logo" href="#home" aria-label="ZOVA home"><span class="logo-mark">ZOVA</span></a><button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="primaryNav">Menu</button><nav class="navlinks" id="primaryNav" aria-label="Main navigation"><a href="#services">Services</a><a href="#discover">Discover</a><a href="#how-it-works">How it works</a><a href="/track.html">Track booking</a><a href="/creative.html">For creatives</a></nav><a class="btn" href="#booking">Book now</a></div></header>
 <main>
 <section class="hero" id="home"><div class="wrap hero-grid"><div><div class="eyebrow">Made for moments worth keeping · Lagos</div><h1>Be present.<br>Let the moment live on.</h1><p>Find creatives for photography, video and editing, and enjoy your day knowing the moments that matter are being captured.</p><div class="hero-actions"><a class="btn" href="#booking">Start your booking</a><a class="btn outline" href="#discover">Discover creatives</a></div><div class="hero-note"><span></span>For celebrations, everyday moments and everything in between.</div></div><div class="visual" aria-label="ZOVA creative marketplace"><div class="visual-card"><small>Creative moments, beautifully captured</small><div class="big">Live it.<br>We'll get it.</div><div class="visual-pill">Photography · Video · Editing</div></div></div></div></section>
@@ -115,11 +137,31 @@ footer{background:#241632;padding:58px 0 22px}.foot{display:grid;grid-template-c
 <article><h3>How do I secure my booking?</h3><p>ZOVA must approve your request. Pay the full booking amount within 24 hours of approval.</p></article>
 <article><h3>What is the cancellation policy?</h3><p>Request cancellations by email at least 48 hours before the booking. Any eligible refund is returned to the original payment account.</p></article>
 </div></div></section>
-<section class="founder" id="founder"><div class="wrap founder-grid"><div class="founder-photo" aria-label="Portrait of Okafor Frances"><img src="/assets/founder.png" alt="Okafor Frances, Founder of ZOVA"></div><div class="founder-copy"><div class="eyebrow">The story behind ZOVA</div><h2>Meet the Founder</h2><p>At 21, Okafor Frances brings together nursing, creativity, business and innovation to build ZOVA with purpose and care.</p><p>Her strong eye for creativity and memorable experiences inspired ZOVA as a convenient, reliable and professional way for people to connect with talented photographers, videographers and content creators.</p><p>Through determination, thoughtful leadership and a commitment to making every moment more accessible, Okafor Frances continues to grow ZOVA’s vision.</p><p class="founder-name">Okafor Frances</p><p class="founder-title">Founder &amp; CEO, ZOVA</p><div class="founder-achievements"><h3>Background &amp; achievements</h3><p>Nurse · Creative entrepreneur · Founder of ZOVA</p></div></div></div></section>
 </main>
 <footer><div class="wrap"><div class="foot"><div><a class="logo" href="#home" aria-label="ZOVA home"><span class="logo-mark">ZOVA</span></a><p>Connecting people and creatives for moments worth keeping.</p><p>Lagos State, Nigeria</p></div><div><h3>Explore</h3><a href="#services">Services</a><a href="#discover">Discover creatives</a><a href="#how-it-works">How it works</a><a href="#booking">Make a booking</a><a href="/creative.html">Join as a creative</a></div><div><h3>Here to help</h3><a href="/track.html">Track a booking</a><a href="mailto:thezovaedits@gmail.com">thezovaedits@gmail.com</a><a href="https://wa.me/2348123555812">WhatsApp support</a><a href="mailto:thezovaedits@gmail.com?subject=ZOVA%20terms%20and%20conditions">Request terms and conditions</a><a href="mailto:thezovaedits@gmail.com?subject=ZOVA%20privacy%20policy">Request privacy policy</a></div></div><div class="footer-bottom"><span>© <span id="year"></span> ZOVA. All moments reserved.</span><span>Made for moments that matter.</span></div></div></footer>
+</div>
 <script>
 document.getElementById("year").textContent = new Date().getFullYear();
+const entryGate = document.getElementById("entryGate");
+const zovaSite = document.getElementById("zovaSite");
+function enterSite(role) {
+  sessionStorage.setItem("zova_entry_role", role);
+  entryGate.classList.add("hidden");
+  zovaSite.classList.remove("hidden");
+  document.body.classList.remove("entry-open");
+  history.replaceState(null, "", location.pathname);
+  window.scrollTo(0, 0);
+}
+if (sessionStorage.getItem("zova_entry_role") === "client") {
+  enterSite("client");
+} else {
+  document.body.classList.add("entry-open");
+}
+document.getElementById("clientEntry").addEventListener("click", (event) => {
+  event.preventDefault();
+  enterSite("client");
+  document.getElementById("home").scrollIntoView({ behavior: "smooth" });
+});
 const menuToggle = document.getElementById("menuToggle");
 const primaryNav = document.getElementById("primaryNav");
 menuToggle.addEventListener("click", () => {
