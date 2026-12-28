@@ -32,6 +32,13 @@ server verification, signed webhooks and eligible cancellation refunds.
 Administrative API routes share one Vercel function via rewrites in
 `vercel.json`; their individual handlers are in `handlers/`.
 
+## Homepage content
+
+The ZOVA logo is stored directly at `assets/zova-logo.jpg` and used unchanged on
+the entry gate. Add approved Lagos photography, actual social accounts, published
+terms and a privacy policy when supplied; the homepage currently links to email
+requests rather than invented policies.
+
 ## Booking and price rules
 
 - Standard photography: ₦8,000 per hour for the first person and ₦6,000 per
