@@ -5,6 +5,14 @@
 > payout and dispute-refund workflows are not implemented. Do not deploy this
 > branch as the requested payout system or make payouts based on these changes.
 
+The admin booking view provides a **preview only** for a single partial refund
+on a fully paid booking with no existing refund. It allocates a 15% commission
+on the full price and divides the refund 60/40, with the more responsible party
+paying 60%. Shares round to the nearest kobo, with the creative receiving the
+remainder. If either party's share exceeds their earnings, the preview requires
+manual settlement. It does not record a decision, hold a payout, or initiate a
+refund. Multiple refunds and full refunds require a separate workflow.
+
 The existing ZOVA website is retained as a static page. Vercel serves it and the
 dependency-free Node.js serverless functions under `api/`. Supabase is the
 database and admin identity provider; Paystack is used for payment initiation,
