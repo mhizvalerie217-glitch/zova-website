@@ -47,16 +47,18 @@ module.exports = async function handler(req, res) {
       }
       retried += 1;
     }
-    const result = await supabase("/rest/v1/bookings?select=id,reference,customer_name,customer_email,customer_phone,whatsapp_opt_in,status,payment_status,event_start,duration_hours,deposit_deadline,balance_deadline&status=in.(approved,awaiting_deposit,confirmed)&order=event_start.asc&limit=500");
+    const result = await supabase("/rest/v1/bookings?select=id,reference,customer_name,customer_email,customer_phone,whatsapp_opt_in,status,payment_status,event_start,duration_hours,deposit_deadline,balance_deadline&status=in.(approved,awaiting_deposit,awaiting_payment,confirmed)&order=event_start.asc&limit=500");
     let notified = 0;
     for (const booking of result.data || []) {
       const now = Date.now();
-      if (booking.payment_status === "deposit_due" && booking.deposit_deadline) {
+      if (["deposit_due", "payment_due"].includes(booking.payment_status) && booking.deposit_deadline) {
         if (shouldSendDepositReminder(new Date(booking.deposit_deadline).getTime(), now)
           && !(await alreadyQueued(booking.id, "deposit_due_reminder"))) {
           await notifyEmail(booking.id, "deposit_due_reminder", booking.customer_email,
-            `ZOVA deposit deadline: ${booking.reference}`,
-            `Your 60% deposit is due soon for booking ${booking.reference}. Contact ZOVA if you need help.`);
+            `ZOVA payment deadline: ${booking.reference}`,
+            booking.payment_status === "payment_due"
+              ? `Your full payment is due soon for booking ${booking.reference}. Contact ZOVA if you need help.`
+              : `Your 60% deposit is due soon for booking ${booking.reference}. Contact ZOVA if you need help.`);
           notified += 1;
         }
         await supabase(`/rest/v1/api_rate_limits?window_start=lt.${encodeURIComponent(new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString())}`, {

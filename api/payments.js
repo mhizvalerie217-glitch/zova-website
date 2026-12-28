@@ -51,7 +51,10 @@ module.exports = async function handler(req, res) {
     }
 
     const purpose = body.purpose;
-    if (!["deposit", "balance"].includes(purpose)) return json(res, 400, { error: "Select a valid payment." });
+    if (!["full", "deposit", "balance"].includes(purpose)) return json(res, 400, { error: "Select a valid payment." });
+    if ((booking.payment_model === "full") !== (purpose === "full")) {
+      return json(res, 409, { error: "This payment option is not available for this booking." });
+    }
     if (purpose === "deposit" && !(booking.status === "approved" || booking.status === "awaiting_deposit")) {
       return json(res, 409, { error: "A deposit is available only after ZOVA approves the request." });
     }
@@ -73,31 +76,44 @@ module.exports = async function handler(req, res) {
         });
       }
     }
-    const prior = await supabase(`/rest/v1/payments?select=reference,amount_kobo,authorization_url,status&booking_id=eq.${booking.id}&purpose=eq.${purpose}&status=eq.pending&order=created_at.desc&limit=1`);
-    if (prior.data?.[0]?.authorization_url) return json(res, 200, { paymentUrl: prior.data[0].authorization_url, reference: prior.data[0].reference });
-
-    const amountKobo = purpose === "deposit"
-      ? Math.round(Number(booking.price_total_naira) * 100 * 0.6)
-      : Number(booking.price_total_naira) * 100 - Math.round(Number(booking.price_total_naira) * 100 * 0.6);
-    if (!Number.isSafeInteger(amountKobo) || amountKobo <= 0) return json(res, 409, { error: "The payable amount is invalid. Contact ZOVA." });
-    const reference = `zv_${crypto.randomUUID().replace(/-/g, "")}`;
-    try {
-      await supabase("/rest/v1/payments", {
-        method: "POST",
-        headers: { Prefer: "return=minimal" },
-        body: JSON.stringify({
-          booking_id: booking.id,
-          reference,
-          purpose,
-          amount_kobo: amountKobo,
-        }),
-      });
-    } catch (error) {
-      if (error.status === 409) {
-        throw Object.assign(new Error("A payment link is being prepared. Refresh this page and try again shortly."), { status: 409 });
+    let reference = `zv_${crypto.randomUUID().replace(/-/g, "")}`;
+    let amountKobo;
+    if (purpose === "full") {
+      let prepared;
+      try {
+        prepared = await supabase("/rest/v1/rpc/prepare_full_payment", {
+          method: "POST", body: JSON.stringify({ p_booking_id: booking.id, p_reference: reference }),
+        });
+      } catch (error) {
+        if (error.providerCode === "P0001") throw Object.assign(new Error("This booking is not available for payment. Contact ZOVA."), { status: 409 });
+        throw error;
       }
-      throw error;
+      const attempt = prepared.data?.payment;
+      if (!attempt) throw new Error("Payment attempt could not be prepared.");
+      if (!prepared.data.created) {
+        if (attempt.authorization_url) return json(res, 200, { paymentUrl: attempt.authorization_url, reference: attempt.reference });
+        return json(res, 409, { error: "A payment link is being prepared or requires review. Contact ZOVA if this persists." });
+      }
+      reference = attempt.reference;
+      amountKobo = Number(attempt.amount_kobo);
+    } else {
+      const prior = await supabase(`/rest/v1/payments?select=reference,amount_kobo,authorization_url,status&booking_id=eq.${booking.id}&purpose=eq.${purpose}&status=eq.pending&order=created_at.desc&limit=1`);
+      if (prior.data?.[0]?.authorization_url) return json(res, 200, { paymentUrl: prior.data[0].authorization_url, reference: prior.data[0].reference });
+      amountKobo = purpose === "deposit"
+        ? Math.round(Number(booking.price_total_naira) * 100 * 0.6)
+        : Number(booking.price_total_naira) * 100 - Math.round(Number(booking.price_total_naira) * 100 * 0.6);
+      if (!Number.isSafeInteger(amountKobo) || amountKobo <= 0) return json(res, 409, { error: "The payable amount is invalid. Contact ZOVA." });
+      try {
+        await supabase("/rest/v1/payments", {
+          method: "POST", headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({ booking_id: booking.id, reference, purpose, amount_kobo: amountKobo }),
+        });
+      } catch (error) {
+        if (error.status === 409) throw Object.assign(new Error("A payment link is being prepared. Refresh this page and try again shortly."), { status: 409 });
+        throw error;
+      }
     }
+    if (!Number.isSafeInteger(amountKobo) || amountKobo <= 0) throw new Error("The payable amount is invalid.");
     const response = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
       headers: {

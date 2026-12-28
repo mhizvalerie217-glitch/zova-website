@@ -153,7 +153,7 @@ module.exports = async function handler(req, res) {
     json(res, 201, {
       reference,
       status: "requested",
-      message: "Your request was received. It is not confirmed until ZOVA approves it and verifies the deposit.",
+      message: "Your request was received. It is not confirmed until ZOVA approves it and verifies full payment.",
       trackingLink,
       price: {
         totalNaira: calculated.total,

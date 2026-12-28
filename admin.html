@@ -38,7 +38,7 @@
       <h2>Booking requests</h2>
       <form class="filters" id="filters">
         <input id="search" placeholder="Search customer or booking reference" aria-label="Search">
-        <select id="statusFilter" aria-label="Filter by status"><option value="">All statuses</option><option>requested</option><option>approved</option><option>awaiting_deposit</option><option>confirmed</option><option>completed</option><option>declined</option><option>cancelled</option></select>
+        <select id="statusFilter" aria-label="Filter by status"><option value="">All statuses</option><option>requested</option><option>approved</option><option>awaiting_payment</option><option>awaiting_deposit</option><option>confirmed</option><option>completed</option><option>declined</option><option>cancelled</option></select>
         <input id="dateFrom" type="date" aria-label="From event date">
         <input id="dateTo" type="date" aria-label="To event date">
         <button class="btn" type="submit">Search</button>
@@ -279,7 +279,7 @@ function renderBooking(booking) {
   const email = field("Customer email", booking.customer_email, "email");
   const phone = field("Customer phone", booking.customer_phone, "tel");
   const detail = field("Additional details", booking.details || "");
-  const depositDeadline = field("Deposit deadline", localInput(booking.deposit_deadline), "datetime-local");
+  const depositDeadline = field(booking.payment_model === "full" ? "Payment deadline" : "Deposit deadline", localInput(booking.deposit_deadline), "datetime-local");
   const balanceDeadline = field("Balance deadline", localInput(booking.balance_deadline), "datetime-local");
   const cancellationRequested = field("Cancellation requested at", localInput(booking.cancellation_requested_at), "datetime-local");
   const packageChoice = selectField("Special package", booking.package_type || "event", [["event", "Birthday / wedding"], ["romantic", "Proposal / romantic date"]]);
@@ -433,7 +433,7 @@ function renderBooking(booking) {
     actions.append(button);
   };
   if (booking.status === "requested") { addAction("approve", "Approve", ""); addAction("decline", "Decline", "danger"); }
-  if (["requested", "approved", "awaiting_deposit", "confirmed"].includes(booking.status)) addAction("cancel", "Cancel", "danger");
+  if (["requested", "approved", "awaiting_deposit", "awaiting_payment", "confirmed"].includes(booking.status)) addAction("cancel", "Cancel", "danger");
   if (booking.status === "confirmed") addAction("complete", "Mark completed", "secondary");
   if (booking.status === "cancelled" && booking.payments.some((payment) => payment.status === "refund_failed")) addAction("retry_refund", "Retry failed refund", "danger");
   card.append(actions);

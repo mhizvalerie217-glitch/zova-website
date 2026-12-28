@@ -28,9 +28,11 @@ server verification, signed webhooks and eligible cancellation refunds.
   long vlog or YouTube video over 2 minutes. Editing has no event transport fee.
 - Partial event hours round up to the next whole hour. Event bookings support
   overnight start times and durations up to 48 hours.
-- Approved bookings require a 60% deposit within 24 hours. The balance is
-  payable within 24 hours after the event. Only verified deposits confirm a
-  booking. Cancellation requests are handled by email; the existing 48-hour
+- New approved bookings require full payment within 24 hours. Only a verified
+  full payment confirms a booking. Existing bookings with a prior payment
+  attempt retain their original deposit-and-balance flow so previously issued
+  payment links cannot cause duplicate charges. Cancellation requests are
+  handled by email; the existing 48-hour
   policy applies and eligible refunds are requested from Paystack to the
   original payment source.
 
@@ -57,8 +59,9 @@ payment attempt is pending and after a payment has been received.
    Password recovery links landing on the homepage are forwarded to the admin
    password setup page. After setting a password, administrators sign in normally.
 
-For testing the unfinished creative stage, apply
-`supabase/migrations/202612280001_creative_profiles.sql` after the original
+For testing this unfinished branch, apply
+`supabase/migrations/202612280001_creative_profiles.sql` and then
+`supabase/migrations/202612280002_full_payment.sql` after the original
 migration on a test project, enable Supabase email signup and confirmation, and
 allow the deployed `/creative.html` URL in the Auth redirect allowlist.
 Creatives register and confirm their email, sign in, and submit a profile for
@@ -107,8 +110,8 @@ In Paystack, configure the webhook URL:
 The webhook validates Paystack's SHA-512 signature and independently verifies
 the transaction reference, amount and NGN currency with Paystack before an
 atomic database function records payment and confirms a booking. Set Paystack
-to test mode first and verify the full deposit, balance, duplicate-webhook and
-refund flows before switching to live mode.
+to test mode first and verify full payments, existing deposit and balance
+links, duplicate webhooks and refund flows before switching to live mode.
 
 ## Email and WhatsApp notifications
 
@@ -121,6 +124,10 @@ sender, access token, Graph API version, approved templates and template names
 in the matching `WHATSAPP_*` variables. Customer WhatsApp notifications are
 sent only when a customer opts in. Admin request alerts use
 `ZOVA_WHATSAPP_NUMBER`, set to `+2348123555812` by default.
+Full-payment approval, completion and payment-received messages use separate
+`WHATSAPP_TEMPLATE_APPROVE_FULL_PAYMENT`, `WHATSAPP_TEMPLATE_COMPLETE_FULL_PAYMENT`
+and `WHATSAPP_TEMPLATE_FULL_PAYMENT_RECEIVED` templates so older
+deposit-specific templates are not reused.
 
 Email/WhatsApp credentials and approved template names are not present in the
 repository. Until configured, notification attempts are explicitly marked
