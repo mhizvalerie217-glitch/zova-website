@@ -151,13 +151,14 @@ async function loadAccount() {
 }
 document.getElementById("authForm").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const data = new FormData(event.currentTarget);
+  const form = event.currentTarget;
+  const data = new FormData(form);
   try {
     const result = await api({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
       action: event.submitter.value, email: data.get("email"), password: data.get("password"),
     }) });
     showMessage(result.message);
-    event.currentTarget.reset();
+    form.reset();
     if (event.submitter.value === "login") await loadAccount();
   } catch (error) { showMessage(error.message, true); }
 });
@@ -174,13 +175,14 @@ document.getElementById("profileForm").addEventListener("submit", async (event) 
 });
 document.getElementById("payoutForm").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const data = new FormData(event.currentTarget);
+  const form = event.currentTarget;
+  const data = new FormData(form);
   try {
     const result = await api({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
       action: "payout_account", bankCode: data.get("bankCode"), accountNumber: data.get("accountNumber"),
     }) });
     showMessage(result.message);
-    event.currentTarget.reset();
+    form.reset();
     await loadAccount();
   } catch (error) { showMessage(error.message, true); }
 });
