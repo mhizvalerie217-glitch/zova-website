@@ -1,9 +1,36 @@
 # ZOVA booking platform
 
+> **Staging only:** This branch contains the creative onboarding, completion,
+> private evidence, receipt confirmation, dispute/refund and payout-ledger flows.
+> Apply every migration to a staging project and finish end-to-end testing before
+> production deployment. Out-of-area approvals and a creative service-area
+> directory are not implemented yet.
+
+New bookings require full payment before confirmation. Creatives upload
+delivery evidence to private Supabase Storage; the customer can confirm receipt
+or open a complaint. Admin decisions are audited. A 15% commission applies to
+the full booking amount. For refunds, the more responsible party bears 60% and
+the other party bears 40%; amounts round to the nearest kobo. If either share
+exceeds that party's earnings, settlement is held for manual review. A booking
+supports one refund; an additional refund requires manual reconciliation.
+Paystack is not escrow: customer payments settle to ZOVA, and creative payouts
+are separate Paystack transfers from ZOVA's Paystack balance.
+
+Automatic transfers are disabled by default with `PAYOUTS_ENABLED=false`.
+The daily payout job only considers payouts eligible after customer receipt
+confirmation or a no-refund admin decision, and verifies the signed Paystack
+transfer webhook against the Transfer Verify API before recording release.
+Enable transfers only after testing with Paystack test credentials and a funded
+test balance. Network-uncertain transfers and OTP challenges require admin
+reconciliation. The current transport fee is the existing fixed ₦15,000 event
+allowance; remote editing has no transport allowance. No Maps API is used.
+
 The existing ZOVA website is retained as a static page. Vercel serves it and the
 dependency-free Node.js serverless functions under `api/`. Supabase is the
 database and admin identity provider; Paystack is used for payment initiation,
 server verification, signed webhooks and eligible cancellation refunds.
+Administrative API routes share one Vercel function via rewrites in
+`vercel.json`; their individual handlers are in `handlers/`.
 
 ## Booking and price rules
 
@@ -23,9 +50,11 @@ server verification, signed webhooks and eligible cancellation refunds.
   long vlog or YouTube video over 2 minutes. Editing has no event transport fee.
 - Partial event hours round up to the next whole hour. Event bookings support
   overnight start times and durations up to 48 hours.
-- Approved bookings require a 60% deposit within 24 hours. The balance is
-  payable within 24 hours after the event. Only verified deposits confirm a
-  booking. Cancellation requests are handled by email; the existing 48-hour
+- New approved bookings require full payment within 24 hours. Only a verified
+  full payment confirms a booking. Existing bookings with a prior payment
+  attempt retain their original deposit-and-balance flow so previously issued
+  payment links cannot cause duplicate charges. Cancellation requests are
+  handled by email; the existing 48-hour
   policy applies and eligible refunds are requested from Paystack to the
   original payment source.
 
@@ -39,10 +68,12 @@ payment attempt is pending and after a payment has been received.
 1. Create a Supabase project and run
    `supabase/migrations/202612260001_zova_booking_platform.sql` in the SQL
    editor.
-2. The migration creates the booking, token, pricing, payment, notification,
-   admin, audit and status-history tables. It enables row-level security and
-   revokes direct `anon` and `authenticated` table access. The server uses the
-   service-role key only in Vercel functions.
+2. Apply the remaining migrations in order:
+   `202612280001_creative_profiles.sql`,
+   `202612280002_full_payment.sql`, and
+   `202612280003_delivery_disputes_payouts.sql`.
+   The last migration creates the private evidence bucket and restricted
+   workflow/payout tables. APIs use the service-role key server-side only.
 3. Create the main admin Auth account for `thezovaedits@gmail.com`. Admin sign
    in uses that Supabase account's email and password. The dashboard can invite
    and deactivate additional administrators.
@@ -51,6 +82,23 @@ payment attempt is pending and after a payment has been received.
    Do not expose the service-role key in the browser or commit it to the repository.
    Password recovery links landing on the homepage are forwarded to the admin
    password setup page. After setting a password, administrators sign in normally.
+
+For staging, apply all four migrations in order, enable Supabase email signup
+and confirmation, and
+allow the deployed `/creative.html` URL in the Auth redirect allowlist.
+Creatives register and confirm their email, sign in, and submit a profile for
+admin review. Only approved profiles appear in the booking form. The selected
+creative is checked and assigned atomically when the booking is created.
+Existing bookings remain unassigned. The existing price calculation is still
+platform-wide; creative-specific pricing and content-creation bookings are not
+implemented. Creatives submit a Nigerian bank code and account number; Paystack
+resolves the account and registers a transfer recipient. ZOVA must approve the
+recipient before it can receive payouts.
+
+The new booking migration requires a selected approved creative. Coordinate
+the database and application rollout, and ensure approved creatives are
+available before accepting new requests. Never apply these migrations to
+production before a successful staging run.
 
 Customer tracking tokens are high-entropy, stored only as hashes, expire after
 one year and travel in URL fragments rather than server-visible query strings.
@@ -66,12 +114,13 @@ booking and admin operation:
 - `ADMIN_EMAIL=thezovaedits@gmail.com`
 - `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
 - `PAYSTACK_SECRET_KEY`
+- `PAYOUTS_ENABLED=false` (leave disabled until Paystack transfers are tested)
 - `CRON_SECRET` (a long random value used to authorize the scheduled reminder
   function)
 
-  The notification and deadline Cron runs once daily at 09:00 West Africa Time
-  (08:00 UTC), which is supported on Vercel Hobby. Notification retries and
-  payment-deadline updates may take up to a day to process.
+  Reminders run at 08:00 UTC and the payout worker at 08:15 UTC. Leave payouts
+  disabled until transfer verification and OTP/manual recovery have been tested.
+  Notification retries and deadlines may take up to a day to process.
 
 The browser uses only same-origin API endpoints; secrets stay in server
 environment variables. Deploying this repository to the confirmed Vercel
@@ -86,8 +135,8 @@ In Paystack, configure the webhook URL:
 The webhook validates Paystack's SHA-512 signature and independently verifies
 the transaction reference, amount and NGN currency with Paystack before an
 atomic database function records payment and confirms a booking. Set Paystack
-to test mode first and verify the full deposit, balance, duplicate-webhook and
-refund flows before switching to live mode.
+to test mode first and verify full payments, existing deposit and balance
+links, duplicate webhooks and refund flows before switching to live mode.
 
 ## Email and WhatsApp notifications
 
@@ -100,6 +149,10 @@ sender, access token, Graph API version, approved templates and template names
 in the matching `WHATSAPP_*` variables. Customer WhatsApp notifications are
 sent only when a customer opts in. Admin request alerts use
 `ZOVA_WHATSAPP_NUMBER`, set to `+2348123555812` by default.
+Full-payment approval, completion and payment-received messages use separate
+`WHATSAPP_TEMPLATE_APPROVE_FULL_PAYMENT`, `WHATSAPP_TEMPLATE_COMPLETE_FULL_PAYMENT`
+and `WHATSAPP_TEMPLATE_FULL_PAYMENT_RECEIVED` templates so older
+deposit-specific templates are not reused.
 
 Email/WhatsApp credentials and approved template names are not present in the
 repository. Until configured, notification attempts are explicitly marked

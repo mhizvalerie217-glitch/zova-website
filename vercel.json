@@ -1,8 +1,20 @@
 {
+  "rewrites": [
+    { "source": "/api/admin-auth", "destination": "/api/admin?__zova_admin_route=auth" },
+    { "source": "/api/admin-bookings", "destination": "/api/admin?__zova_admin_route=bookings" },
+    { "source": "/api/admin-creatives", "destination": "/api/admin?__zova_admin_route=creatives" },
+    { "source": "/api/admin-pricing", "destination": "/api/admin?__zova_admin_route=pricing" },
+    { "source": "/api/admin-refund-preview", "destination": "/api/admin?__zova_admin_route=refund-preview" },
+    { "source": "/api/admin-users", "destination": "/api/admin?__zova_admin_route=users" }
+  ],
   "crons": [
     {
       "path": "/api/reminders",
       "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/payouts",
+      "schedule": "15 8 * * *"
     }
   ],
   "headers": [

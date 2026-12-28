@@ -7,7 +7,7 @@ const { notifyEmail, notifyWhatsApp } = require("../lib/notifications");
 const transitions = {
   approve: { from: ["requested"], to: "approved", payment: "deposit_due" },
   decline: { from: ["requested"], to: "declined", payment: "unpaid" },
-  cancel: { from: ["requested", "approved", "awaiting_deposit", "confirmed"], to: "cancelled", payment: null },
+  cancel: { from: ["requested", "approved", "awaiting_deposit", "awaiting_payment", "confirmed"], to: "cancelled", payment: null },
   complete: { from: ["confirmed"], to: "completed", payment: "balance_due" },
 };
 
@@ -28,7 +28,7 @@ async function updateStatus(booking, action, actor, note) {
     updated_at: new Date().toISOString(),
   };
   if (transition.payment && !(action === "complete" && booking.payment_status === "paid")) {
-    updates.payment_status = transition.payment;
+    updates.payment_status = action === "approve" && booking.payment_model === "full" ? "payment_due" : transition.payment;
   }
   if (action === "approve") {
     updates.approved_at = new Date().toISOString();
@@ -132,7 +132,15 @@ async function updateDetails(booking, changes) {
     "services", "package_type", "edit_type",
   ];
   const affectsPrice = Object.keys(changes).some((key) => priceFields.includes(key));
-  if (affectsPrice && !["requested", "approved", "awaiting_deposit"].includes(booking.status)) {
+  if (booking.creative_id && changes.services !== undefined) {
+    const profile = await supabase(`/rest/v1/creative_profiles?select=services,status&user_id=eq.${encodeURIComponent(booking.creative_id)}&limit=1`);
+    const creative = profile.data?.[0];
+    if (!creative || creative.status !== "approved" || !Array.isArray(changes.services)
+      || changes.services.some((service) => !creative.services.includes(service))) {
+      throw Object.assign(new Error("The assigned creative must be approved and offer all selected services."), { status: 409 });
+    }
+  }
+  if (affectsPrice && !["requested", "approved", "awaiting_deposit", "awaiting_payment"].includes(booking.status)) {
     throw Object.assign(new Error("Pricing details cannot be changed after the booking is confirmed."), { status: 409 });
   }
   if (!next.customer_name?.trim() || !next.event_type?.trim() || !next.location?.trim()) {
@@ -253,7 +261,7 @@ module.exports = async function handler(req, res) {
       const from = params.get("from");
       const to = params.get("to");
       const page = Math.max(0, Number(params.get("page") || 0));
-      const filters = ["select=*", `order=created_at.desc`, `limit=50`, `offset=${page * 50}`];
+      const filters = ["select=*,creative:creative_profiles(display_name)", `order=created_at.desc`, `limit=50`, `offset=${page * 50}`];
       if (status) filters.push(`status=eq.${encodeURIComponent(status)}`);
       if (from) filters.push(`event_start=gte.${encodeURIComponent(from)}`);
       if (to) filters.push(`event_start=lte.${encodeURIComponent(to)}`);
@@ -282,7 +290,7 @@ module.exports = async function handler(req, res) {
         if (payment.status !== "verified") continue;
         paidByBooking.set(payment.booking_id, (paidByBooking.get(payment.booking_id) || 0) + payment.amount_kobo / 100);
       }
-      const activeStatuses = new Set(["requested", "approved", "awaiting_deposit", "confirmed", "completed"]);
+      const activeStatuses = new Set(["requested", "approved", "awaiting_deposit", "awaiting_payment", "confirmed", "completed"]);
       const outstandingNaira = (summary.data || [])
         .filter((booking) => activeStatuses.has(booking.status))
         .reduce((sum, booking) => sum + Math.max(0, Number(booking.price_total_naira) - (paidByBooking.get(booking.id) || 0)), 0);
@@ -314,8 +322,8 @@ module.exports = async function handler(req, res) {
       await audit("booking_details_updated", "booking", booking.id, user, { fields: Object.keys(changes), recalculatedTotal: updates.price_total_naira });
     }
     if (approvedPriceNaira !== undefined) {
-      if (!["requested", "approved", "awaiting_deposit"].includes(booking.status)
-        || !["unpaid", "deposit_due"].includes(booking.payment_status)) {
+      if (!["requested", "approved", "awaiting_deposit", "awaiting_payment"].includes(booking.status)
+        || !["unpaid", "deposit_due", "payment_due"].includes(booking.payment_status)) {
         return json(res, 409, { error: "A price can only be edited before payment has been received." });
       }
       const price = Number(approvedPriceNaira);
@@ -380,7 +388,9 @@ module.exports = async function handler(req, res) {
       });
     }
     const noteText = action === "approve"
-        ? `Your request ${booking.reference} has been approved. A 60% deposit is due within 24 hours. Use your secure tracking link to pay.`
+        ? booking.payment_model === "full"
+          ? `Your request ${booking.reference} has been approved. Full payment is due within 24 hours. Use your secure tracking link to pay.`
+          : `Your request ${booking.reference} has been approved. A 60% deposit is due within 24 hours. Use your secure tracking link to pay.`
         : action === "decline"
           ? `Your request ${booking.reference} was declined. Contact ZOVA if you have questions.`
           : action === "retry_refund"
@@ -390,13 +400,17 @@ module.exports = async function handler(req, res) {
                 ? `Your booking ${booking.reference} was cancelled. A refund to the original payment source has been ${refundResult.pending ? "requested and is processing" : "processed"}.`
                 : `Your booking ${booking.reference} was cancelled. Refund eligibility follows ZOVA's 48-hour cancellation policy. Contact ZOVA if you have questions.`
             : action === "complete"
-              ? `Your booking ${booking.reference} is complete. The remaining 40% balance is due within 24 hours after the event.`
+              ? booking.payment_status === "paid"
+                ? `Your booking ${booking.reference} is complete.`
+                : `Your booking ${booking.reference} is complete. The remaining 40% balance is due within 24 hours after the event.`
               : `There is an update to your ZOVA booking ${booking.reference}.`;
     const notificationResults = action || customerMessage || changes || approvedPriceNaira !== undefined
       ? await Promise.all([
           notifyEmail(booking.id, `booking_${action || "message"}`, booking.customer_email, `ZOVA booking update: ${booking.reference}`, customerMessage ? `${noteText}\n\nMessage from ZOVA: ${customerMessage}` : noteText),
           notifyWhatsApp(booking.id, `booking_${action || "message"}`, booking.whatsapp_opt_in ? booking.customer_phone : null,
-            process.env[`WHATSAPP_TEMPLATE_${String(action || "MESSAGE").toUpperCase()}`], [booking.reference, status]),
+            booking.payment_model === "full" && ["approve", "complete"].includes(action)
+              ? process.env[`WHATSAPP_TEMPLATE_${action.toUpperCase()}_FULL_PAYMENT`]
+              : process.env[`WHATSAPP_TEMPLATE_${String(action || "MESSAGE").toUpperCase()}`], [booking.reference, status]),
         ].map((promise) => promise.catch(() => ({ status: "failed" }))))
       : [];
     json(res, 200, { bookingId: booking.id, status, refund: refundResult || undefined, notifications: notificationResults.map((item) => item.status) });

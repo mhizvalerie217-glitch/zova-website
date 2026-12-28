@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const handler = require("../api/admin-auth");
+const handler = require("../handlers/admin-auth");
 
 function responseStub() {
   return {

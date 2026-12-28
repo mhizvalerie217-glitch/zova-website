@@ -53,6 +53,7 @@ test("booking endpoint recalculates and atomically saves the server price and ac
         coveragePreference: "selected_people",
         coverageCount: 1,
         services: ["photography"],
+        creativeId: "11111111-1111-4111-8111-111111111111",
       },
     }, res);
 
@@ -64,6 +65,7 @@ test("booking endpoint recalculates and atomically saves the server price and ac
     assert.equal(savedRequest.p_booking.price_snapshot.serviceBaseAmount, 8000);
     assert.equal(savedRequest.p_booking.price_snapshot.coverageAmount, 0);
     assert.equal(savedRequest.p_booking.coverage_category, "Single-person");
+    assert.equal(savedRequest.p_booking.creative_id, "11111111-1111-4111-8111-111111111111");
     assert.match(savedRequest.p_token_hash, /^[a-f0-9]{64}$/);
     assert.ok(body.trackingLink.includes("#token="));
     assert.equal(body.status, "requested");

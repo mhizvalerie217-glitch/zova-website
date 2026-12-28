@@ -38,7 +38,7 @@
       <h2>Booking requests</h2>
       <form class="filters" id="filters">
         <input id="search" placeholder="Search customer or booking reference" aria-label="Search">
-        <select id="statusFilter" aria-label="Filter by status"><option value="">All statuses</option><option>requested</option><option>approved</option><option>awaiting_deposit</option><option>confirmed</option><option>completed</option><option>declined</option><option>cancelled</option></select>
+        <select id="statusFilter" aria-label="Filter by status"><option value="">All statuses</option><option>requested</option><option>approved</option><option>awaiting_payment</option><option>awaiting_deposit</option><option>confirmed</option><option>awaiting_customer_confirmation</option><option>under_admin_review</option><option>disputed</option><option>completed</option><option>payout_eligible</option><option>payout_released</option><option>declined</option><option>cancelled</option><option>refunded</option></select>
         <input id="dateFrom" type="date" aria-label="From event date">
         <input id="dateTo" type="date" aria-label="To event date">
         <button class="btn" type="submit">Search</button>
@@ -47,6 +47,9 @@
       <div id="bookings"></div>
       <button id="loadMore" class="btn secondary hidden" type="button">Load more</button>
     </section>
+    <section class="panel"><h2>Creative profiles</h2><p class="muted">Review profiles and verify payout destinations before release.</p><p id="creativeMessage" class="msg" aria-live="polite"></p><div id="creativeList"></div></section>
+    <section class="panel"><h2>Customer complaints &amp; refunds</h2><p class="muted">Review customer and creative evidence. Decisions are recorded; Paystack refunds are reconciled via webhook.</p><p id="complaintMessage" class="msg" aria-live="polite"></p><div id="complaintList"></div></section>
+    <section class="panel"><h2>Creative payouts</h2><p class="muted">Payouts are only sent by the server after receipt confirmation or an admin decision. Transfers remain disabled until PAYOUTS_ENABLED is deliberately enabled.</p><p id="payoutMessage" class="msg" aria-live="polite"></p><div id="payoutList"></div></section>
     <section class="panel"><h2>Notification delivery</h2><p class="muted">Failed and not-yet-configured email or WhatsApp messages are listed here and retried by the scheduled job.</p><div id="notifications"></div></section>
     <section class="panel">
       <h2>Pricing controls</h2>
@@ -121,6 +124,9 @@ function showDashboard(session) {
   document.getElementById("adminsPanel").classList.toggle("hidden", session.role !== "owner");
   loadBookings(true);
   loadPricing();
+  loadCreatives();
+  loadComplaints();
+  loadPayouts();
   if (session.role === "owner") loadAdmins();
 }
 async function checkSession() {
@@ -241,8 +247,62 @@ function renderBooking(booking) {
   const total = el("strong", money(booking.price_total_naira));
   heading.append(title, total);
   card.append(heading);
+  if (booking.payment_status === "paid") {
+    const preview = el("div", undefined, "pay-row");
+    const title = el("h4", "Partial refund allocation preview");
+    const explanation = el("p", "Preview only; this does not approve or process a refund. Manual settlement is required when a share exceeds earnings.", "muted");
+    const amount = field("Refund amount (₦)", "", "number");
+    amount.input.min = "0.01";
+    amount.input.max = String(booking.price_total_naira);
+    amount.input.step = "0.01";
+    const responsible = selectField("More responsible party", "creative", [["creative", "Creative"], ["zova", "ZOVA"]]);
+    const button = el("button", "Calculate allocation", "btn secondary");
+    button.type = "button";
+    const result = el("p", "", "msg");
+    result.setAttribute("aria-live", "polite");
+    const koboMoney = (value) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value / 100);
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        if (!/^\d+(?:\.\d{1,2})?$/.test(amount.input.value)) throw new Error("Enter an amount with at most two decimal places.");
+        const parsed = Number(amount.input.value);
+        const kobo = Math.round(parsed * 100);
+        if (!amount.input.value || !Number.isSafeInteger(kobo) || kobo <= 0) throw new Error("Enter a valid refund amount.");
+        const allocation = await api("/api/admin-refund-preview", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ bookingId: booking.id, refundKobo: kobo, responsible: responsible.input.value }),
+        });
+        result.textContent = allocation.manualSettlementRequired
+          ? "Manual settlement required: a party's share exceeds their earnings."
+          : `ZOVA contributes ${koboMoney(allocation.zovaRefundShareKobo)} and retains ${koboMoney(allocation.zovaRemainingKobo)}. Creative contributes ${koboMoney(allocation.creativeRefundShareKobo)} and retains ${koboMoney(allocation.creativeRemainingKobo)}.`;
+      } catch (error) { result.textContent = error.message; }
+      finally { button.disabled = false; }
+    });
+    preview.append(title, explanation, amount.wrapper, responsible.wrapper, button, result);
+    card.append(preview);
+  }
   const customer = el("p", `${booking.customer_name} · ${booking.customer_email} · ${booking.customer_phone}`);
   card.append(customer);
+  card.append(el("p", `Creative: ${booking.creative?.display_name || "Not assigned (legacy booking)"}`));
+  if (["awaiting_customer_confirmation", "under_admin_review", "disputed", "payout_eligible", "payout_released"].includes(booking.status)) {
+    const evidenceButton = el("button", "Review delivery evidence", "btn secondary"); evidenceButton.type = "button";
+    const evidenceList = el("div", "");
+    evidenceButton.addEventListener("click", async () => {
+      evidenceButton.disabled = true;
+      try {
+        const result = await api("/api/booking-workflow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "admin_evidence", bookingId: booking.id }) });
+        evidenceList.replaceChildren();
+        if (!result.evidence.length) evidenceList.append(el("p", "No uploaded evidence."));
+        for (const item of result.evidence) {
+          const link = el("a", `${item.submitted_as} · ${item.evidence_type} · Open evidence`);
+          link.href = item.downloadUrl; link.target = "_blank"; link.rel = "noopener noreferrer";
+          evidenceList.append(link, el("br"));
+        }
+      } catch (error) { evidenceList.textContent = error.message; }
+      finally { evidenceButton.disabled = false; }
+    });
+    card.append(evidenceButton, evidenceList);
+  }
   card.append(el("p", `${booking.location} · ${booking.event_start ? new Date(booking.event_start).toLocaleString() : "Video editing"} · ${booking.duration_hours || "—"} hour(s)`));
   card.append(el("p", `${booking.coverage_category} · ${booking.coverage_count} people covered · Attendees: ${booking.attendees_count} · Services: ${booking.services.join(" + ")}`));
   const snapshot = booking.price_snapshot || {};
@@ -276,7 +336,7 @@ function renderBooking(booking) {
   const email = field("Customer email", booking.customer_email, "email");
   const phone = field("Customer phone", booking.customer_phone, "tel");
   const detail = field("Additional details", booking.details || "");
-  const depositDeadline = field("Deposit deadline", localInput(booking.deposit_deadline), "datetime-local");
+  const depositDeadline = field(booking.payment_model === "full" ? "Payment deadline" : "Deposit deadline", localInput(booking.deposit_deadline), "datetime-local");
   const balanceDeadline = field("Balance deadline", localInput(booking.balance_deadline), "datetime-local");
   const cancellationRequested = field("Cancellation requested at", localInput(booking.cancellation_requested_at), "datetime-local");
   const packageChoice = selectField("Special package", booking.package_type || "event", [["event", "Birthday / wedding"], ["romantic", "Proposal / romantic date"]]);
@@ -377,7 +437,29 @@ function renderBooking(booking) {
   payments.append(el("h4", "Payment history"));
   if (!booking.payments.length) payments.append(el("p", "No payment attempts yet.", "muted"));
   booking.payments.forEach((payment) => {
-    payments.append(el("div", `${payment.purpose} · ${money(payment.amount_kobo / 100)} · ${payment.status} · ${payment.reference}`, "pay-row"));
+    const row = el("div", undefined, "pay-row");
+    row.append(el("span", `${payment.purpose} · ${money(payment.amount_kobo / 100)} · ${payment.status} · ${payment.reference}`));
+    if (payment.status === "pending") {
+      const verify = el("button", "Verify with Paystack", "btn secondary"); verify.type = "button";
+      const result = el("span", "", "muted");
+      verify.addEventListener("click", async () => {
+        verify.disabled = true;
+        try {
+          const checked = await api("/api/payments", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "verify", reference: payment.reference }),
+          });
+          result.textContent = ` Paystack confirms ${checked.status}.`;
+          await loadBookings(true);
+        } catch (error) {
+          result.textContent = ` ${error.message}`;
+          verify.disabled = false;
+        }
+      });
+      row.append(document.createTextNode(" "), verify, result);
+    }
+    payments.append(row);
   });
   card.append(payments);
   if (booking.messages?.length) {
@@ -430,12 +512,152 @@ function renderBooking(booking) {
     actions.append(button);
   };
   if (booking.status === "requested") { addAction("approve", "Approve", ""); addAction("decline", "Decline", "danger"); }
-  if (["requested", "approved", "awaiting_deposit", "confirmed"].includes(booking.status)) addAction("cancel", "Cancel", "danger");
+  if (["requested", "approved", "awaiting_deposit", "awaiting_payment", "confirmed"].includes(booking.status)) addAction("cancel", "Cancel", "danger");
   if (booking.status === "confirmed") addAction("complete", "Mark completed", "secondary");
   if (booking.status === "cancelled" && booking.payments.some((payment) => payment.status === "refund_failed")) addAction("retry_refund", "Retry failed refund", "danger");
   card.append(actions);
   bookingsNode.append(card);
 }
+async function loadCreatives() {
+  const list = document.getElementById("creativeList");
+  try {
+    const result = await api("/api/admin-creatives");
+    list.replaceChildren();
+    if (!result.creatives.length) list.append(el("p", "No creative profiles yet.", "muted"));
+    for (const creative of result.creatives) {
+      const card = el("div", undefined, "card");
+      card.append(el("strong", creative.display_name), el("p", `${creative.services.join(", ")} · ${creative.status}`));
+      if (creative.pending_paystack_recipient_code) {
+        card.append(el("p", `Payout account pending approval: ${creative.pending_payout_bank_name || "Bank"} ending ${creative.pending_payout_account_last4 || "????"}.`));
+        for (const [approve, label] of [[true, "Approve payout account"], [false, "Reject payout account"]]) {
+          const button = el("button", label, "btn secondary"); button.type = "button";
+          button.addEventListener("click", async () => {
+            button.disabled = true;
+            try {
+              await api("/api/admin-creatives", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: creative.user_id, action: "review_payout_account", approve }) });
+              await loadCreatives();
+            } catch (error) { setMessage("creativeMessage", error.message, "error"); button.disabled = false; }
+          });
+          card.append(button);
+        }
+      }
+      for (const [status, label] of [["approved", "Approve"], ["suspended", "Suspend"], ["rejected", "Reject"]]) {
+        const button = el("button", label, "btn secondary");
+        button.type = "button";
+        button.disabled = creative.status === status;
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            await api("/api/admin-creatives", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: creative.user_id, status }) });
+            setMessage("creativeMessage", "Creative profile updated.");
+            await loadCreatives();
+          } catch (error) { setMessage("creativeMessage", error.message, "error"); button.disabled = false; }
+        });
+        card.append(button);
+      }
+      list.append(card);
+    }
+  } catch (error) { setMessage("creativeMessage", error.message, "error"); }
+}
+
+async function loadComplaints() {
+  const list = document.getElementById("complaintList");
+  try {
+    const result = await api("/api/booking-workflow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "admin_complaints" }) });
+    list.replaceChildren();
+    if (!result.complaints.length) list.append(el("p", "No open complaints.", "muted"));
+    for (const complaint of result.complaints) {
+      const card = el("article", undefined, "card");
+      card.append(el("h3", `${complaint.booking?.reference || complaint.booking_id} · ${complaint.status}`));
+      card.append(el("p", complaint.reason));
+      for (const evidence of complaint.evidence || []) {
+        const link = el("a", `${evidence.submitted_as} · ${evidence.evidence_type} · Open evidence`);
+        link.href = evidence.downloadUrl; link.target = "_blank"; link.rel = "noopener noreferrer";
+        card.append(link);
+      }
+      for (const message of complaint.messages || []) card.append(el("p", `${message.author_role}: ${message.body}`));
+      const resolution = selectField("Decision", "no_refund", [["no_refund", "No refund"], ["partial_refund", "Partial refund"], ["full_refund", "Full refund"]]);
+      const responsible = selectField("More responsible party", "creative", [["creative", "Creative"], ["zova", "ZOVA"]]);
+      const amount = field("Refund amount (₦; full amount for full refund)", "", "number");
+      amount.input.min = "0.01"; amount.input.max = String(complaint.booking?.price_total_naira || 0); amount.input.step = "0.01";
+      const note = field("Decision rationale", "", "text"); note.input.maxLength = 4000;
+      const decide = el("button", "Record admin decision", "btn"); decide.type = "button";
+      const output = el("p", "");
+      resolution.input.addEventListener("change", () => { amount.wrapper.hidden = resolution.input.value === "no_refund"; });
+      amount.wrapper.hidden = true;
+      decide.addEventListener("click", async () => {
+        decide.disabled = true;
+        try {
+          const value = Number(amount.input.value);
+          if (resolution.input.value !== "no_refund" && (!Number.isSafeInteger(Math.round(value * 100)) || value <= 0)) throw new Error("Enter a valid refund amount.");
+          if (!note.input.value.trim()) throw new Error("Enter the rationale for this decision.");
+          const response = await api("/api/booking-workflow", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "admin_decide", complaintId: complaint.id, resolution: resolution.input.value,
+              responsible: responsible.input.value, refundKobo: Math.round(value * 100), note: note.input.value }),
+          });
+          output.textContent = response.status === "manual_review"
+            ? "Manual settlement is required. Complaint remains under review."
+            : `Decision recorded: ${response.status.replaceAll("_", " ")}.`;
+          await loadComplaints(); await loadBookings(true);
+        } catch (error) { output.textContent = error.message; decide.disabled = false; }
+      });
+      card.append(resolution.wrapper, responsible.wrapper, amount.wrapper, note.wrapper, decide, output);
+      list.append(card);
+    }
+  } catch (error) { setMessage("complaintMessage", error.message, "error"); }
+}
+
+async function loadPayouts() {
+  const list = document.getElementById("payoutList");
+  try {
+    const result = await api("/api/booking-workflow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "admin_payouts" }) });
+    list.replaceChildren();
+    if (!result.payouts.length) list.append(el("p", "No payout records yet.", "muted"));
+    for (const payout of result.payouts) {
+      const card = el("article", undefined, "card");
+      card.append(el("h3", `${payout.booking?.reference || payout.booking_id} · ${payout.status}`));
+      card.append(el("p", `Creative: ${payout.creative?.display_name || "Unknown"} · Gross ${money(payout.gross_kobo / 100)} · Commission ${money(payout.commission_kobo / 100)} · Net ${money(payout.creative_net_kobo / 100)}`));
+      card.append(el("p", `Bank: ${payout.creative?.payout_bank_name || "Not approved"} ending ${payout.creative?.payout_account_last4 || "????"} · ${payout.last_error || ""}`));
+      if (payout.status === "transferring" && payout.paystack_transfer_code && payout.last_error?.includes("OTP")) {
+        const form = document.createElement("form");
+        const otp = field("Paystack transfer OTP", "", "text");
+        otp.input.inputMode = "numeric"; otp.input.pattern = "[0-9]{4,10}"; otp.input.maxLength = 10; otp.input.required = true;
+        const finalize = el("button", "Finalize transfer", "btn"); finalize.type = "submit";
+        const outcome = el("p", "");
+        form.append(otp.wrapper, finalize, outcome);
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault(); finalize.disabled = true;
+          try {
+            const result = await api("/api/booking-workflow", { method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "admin_finalize_transfer", payoutId: payout.id, otp: otp.input.value }) });
+            outcome.textContent = `Paystack transfer status: ${result.status}.`;
+            await loadPayouts(); await loadBookings(true);
+          } catch (error) { outcome.textContent = error.message; finalize.disabled = false; }
+        });
+        card.append(form);
+      }
+      if (payout.status === "manual_review") {
+        const retry = el("button", "Verify and retry payout", "btn secondary"); retry.type = "button";
+        const outcome = el("p", "");
+        retry.addEventListener("click", async () => {
+          retry.disabled = true;
+          try {
+            const response = await api("/api/booking-workflow", {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "admin_retry_payout", payoutId: payout.id }),
+            });
+            outcome.textContent = response.message || `Paystack transfer status: ${response.status}.`;
+            await loadPayouts(); await loadBookings(true);
+          } catch (error) { outcome.textContent = error.message; retry.disabled = false; }
+        });
+        card.append(retry, outcome);
+      }
+      list.append(card);
+    }
+  } catch (error) { setMessage("payoutMessage", error.message, "error"); }
+}
+
 async function loadPricing() {
   try {
     const config = await api("/api/admin-pricing");

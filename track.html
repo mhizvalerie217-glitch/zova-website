@@ -52,6 +52,24 @@ function showError(message) {
 
 async function loadBooking() {
   if (!token) {
+    if (paymentReference) {
+      try {
+        const response = await fetch("/api/payments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "verify", reference: paymentReference }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Payment verification could not be completed.");
+        state.replaceChildren(element("h2", "Payment verified"),
+          element("p", "Paystack confirmed your payment. For booking details, reopen the private tracking link from your original booking confirmation."),
+          element("p", "If you need help finding that link, contact ZOVA."));
+        return;
+      } catch (error) {
+        showError(error.message);
+        return;
+      }
+    }
     showError("A secure tracking link is required. Booking references alone cannot reveal booking details.");
     return;
   }
@@ -92,13 +110,14 @@ function render(result) {
     ["Payment status", booking.payment_status.replaceAll("_", " ")],
     ["Event date and start", date(booking.event_start)],
     ["Location", booking.location],
+    ["Creative", booking.creative?.display_name || "Not assigned"],
     ["Duration", booking.duration_hours ? `${booking.duration_hours} hour(s)` : "Video editing"],
     ["Service", booking.booking_mode === "package" ? "Photography + videography special package" : booking.services.join(" + ")],
     ["Coverage", booking.coverage_category],
     ["People covered", booking.coverage_count || "Video editing"],
     ["Approved total", money(booking.price_total_naira)],
-    ["Deposit deadline", date(booking.deposit_deadline)],
-    ["Balance deadline", date(booking.balance_deadline)],
+    [booking.payment_model === "full" ? "Payment deadline" : "Deposit deadline", date(booking.deposit_deadline)],
+    ...(booking.payment_model === "legacy_split" ? [["Balance deadline", date(booking.balance_deadline)]] : []),
   ].forEach(([label, value]) => {
     const item = element("div", undefined, "item");
     item.append(element("b", label), element("span", String(value)));
@@ -106,15 +125,24 @@ function render(result) {
   });
   state.append(details);
 
-  if (paymentReference && booking.payment_status === "balance_due") {
-    const note = element("p", "Payment verified. Your balance status is updated.", "message");
+  if (paymentReference) {
+    const note = element("p", "Payment verification completed. See the payment status below.", "message");
     state.append(note);
   }
   const paymentSection = element("section");
   paymentSection.append(element("h3", "Payments"));
   const depositDue = Math.round(Number(booking.price_total_naira) * 100 * .6) / 100;
   const balanceDue = Number(booking.price_total_naira) - depositDue;
-  if (["approved", "awaiting_deposit"].includes(booking.status) && booking.payment_status === "deposit_due") {
+  if (booking.payment_model === "full" && ["approved", "awaiting_payment"].includes(booking.status) && booking.payment_status === "payment_due") {
+    const item = element("div", undefined, "payment");
+    item.append(element("p", `Full payment due: ${money(booking.price_total_naira)}`));
+    const pay = element("button", "Pay full amount securely", "btn");
+    pay.type = "button";
+    pay.addEventListener("click", () => startPayment("full", pay));
+    item.append(pay);
+    paymentSection.append(item);
+  }
+  if (booking.payment_model === "legacy_split" && ["approved", "awaiting_deposit"].includes(booking.status) && booking.payment_status === "deposit_due") {
     const item = element("div", undefined, "payment");
     item.append(element("p", `60% deposit due: ${money(depositDue)}`));
     const pay = element("button", "Pay deposit securely", "btn");
@@ -123,7 +151,7 @@ function render(result) {
     item.append(pay);
     paymentSection.append(item);
   }
-  if (booking.status === "confirmed" && booking.payment_status === "balance_due") {
+  if (booking.payment_model === "legacy_split" && booking.status === "confirmed" && booking.payment_status === "balance_due") {
     const item = element("div", undefined, "payment");
     item.append(element("p", `Remaining 40% balance due: ${money(balanceDue)}`));
     const pay = element("button", "Pay balance securely", "btn secondary");
@@ -132,7 +160,7 @@ function render(result) {
     item.append(pay);
     paymentSection.append(item);
   }
-  if (!["deposit_due", "balance_due"].includes(booking.payment_status)) {
+  if (!["payment_due", "deposit_due", "balance_due"].includes(booking.payment_status)) {
     paymentSection.append(element("p", "There is no payment action due right now.", "muted"));
   }
   for (const payment of result.payments) {
@@ -152,11 +180,81 @@ function render(result) {
     messages.append(item);
   });
   state.append(messages);
+  if (booking.status === "awaiting_customer_confirmation") {
+    const evidenceSection = element("section");
+    evidenceSection.append(element("h3", "Delivery evidence"));
+    const evidence = element("p", "Loading delivery evidence…", "muted");
+    evidenceSection.append(evidence);
+    state.append(evidenceSection);
+    customerWorkflow({ action: "customer_evidence", token }).then((result) => {
+      evidence.replaceChildren();
+      if (!result.evidence.length) evidence.append(element("span", "No delivery evidence is available. Report a problem or contact ZOVA."));
+      for (const item of result.evidence) {
+        const link = element("a", `${item.evidence_type} · Open evidence`);
+        link.href = item.downloadUrl; link.target = "_blank"; link.rel = "noopener noreferrer";
+        evidence.append(link, element("br"));
+      }
+    }).catch((error) => { evidence.textContent = error.message; });
+  }
   const actions = element("div", undefined, "actions");
+  if (booking.status === "awaiting_customer_confirmation") {
+    const confirm = element("button", "Confirm Receipt", "btn"); confirm.type = "button";
+    confirm.addEventListener("click", async () => {
+      confirm.disabled = true;
+      try {
+        await customerWorkflow({ action: "confirm_receipt", token });
+        await loadBooking();
+      } catch (error) { confirm.disabled = false; showError(error.message); }
+    });
+    actions.append(confirm);
+  }
+  if (["confirmed", "awaiting_customer_confirmation"].includes(booking.status) && booking.payment_status === "paid") {
+    const problem = element("button", "Report a problem", "btn secondary"); problem.type = "button";
+    problem.addEventListener("click", () => renderComplaintForm(actions));
+    actions.append(problem);
+  }
   const cancel = element("a", "Request cancellation by email", "btn secondary");
   cancel.href = `mailto:thezovaedits@gmail.com?subject=${encodeURIComponent(`Cancellation request ${booking.reference}`)}&body=${encodeURIComponent(`Please review my cancellation request for booking ${booking.reference}.`)}`;
   actions.append(cancel);
   state.append(actions);
+}
+
+async function customerWorkflow(body) {
+  const response = await fetch("/api/booking-workflow", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Request failed.");
+  return result;
+}
+
+function renderComplaintForm(container) {
+  const form = element("form");
+  const reason = element("textarea"); reason.required = true; reason.minLength = 10; reason.maxLength = 4000;
+  reason.placeholder = "Describe what is incomplete, poor-quality or undelivered.";
+  const files = element("input"); files.type = "file"; files.multiple = true;
+  files.max = "20";
+  files.accept = "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,application/pdf";
+  const submit = element("button", "Submit complaint", "btn"); submit.type = "submit";
+  const message = element("p", "");
+  form.append(element("label", "Describe the problem"), reason, element("label", "Supporting evidence (optional)"), files, submit, message);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault(); submit.disabled = true;
+    try {
+      if (files.files.length > 20) throw new Error("Select no more than twenty evidence files.");
+      const evidence = [];
+      for (const file of files.files) {
+        const signed = await customerWorkflow({ action: "upload_url", token, evidenceType: "complaint", contentType: file.type });
+        const uploaded = await fetch(signed.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type, "x-upsert": "false" }, body: file });
+        if (!uploaded.ok) throw new Error("Evidence upload failed. Try again.");
+        await customerWorkflow({ action: "confirm_upload", token, path: signed.path });
+        evidence.push({ path: signed.path, content_type: file.type });
+      }
+      await customerWorkflow({ action: "complaint", token, reason: reason.value, evidence });
+      await loadBooking();
+    } catch (error) { message.textContent = error.message; submit.disabled = false; }
+  });
+  container.append(form);
 }
 
 async function startPayment(purpose, button) {
@@ -173,7 +271,7 @@ async function startPayment(purpose, button) {
     location.assign(result.paymentUrl);
   } catch (error) {
     button.disabled = false;
-    button.textContent = purpose === "deposit" ? "Pay deposit securely" : "Pay balance securely";
+    button.textContent = purpose === "full" ? "Pay full amount securely" : purpose === "deposit" ? "Pay deposit securely" : "Pay balance securely";
     const warning = element("p", error.message, "error");
     button.parentElement.append(warning);
   }
