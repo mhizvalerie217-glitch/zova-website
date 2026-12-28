@@ -36,10 +36,17 @@ module.exports = async function handler(req, res) {
   try {
     if (!(await rateLimit(req, "paystack-action", 10, 900))) return json(res, 429, { error: "Too many payment attempts. Please try again later." });
     const body = req.body || {};
-    const booking = await findBookingForToken(body.token);
     if (body.action === "verify") {
       const reference = typeof body.reference === "string" ? body.reference : "";
-      const result = await supabase(`/rest/v1/payments?select=*&reference=eq.${encodeURIComponent(reference)}&booking_id=eq.${booking.id}&limit=1`);
+      if (reference.length < 20 || reference.length > 120) {
+        return json(res, 400, { error: "Enter a valid payment reference." });
+      }
+      let paymentPath = `/rest/v1/payments?select=*&reference=eq.${encodeURIComponent(reference)}&limit=1`;
+      if (body.token) {
+        const booking = await findBookingForToken(body.token);
+        paymentPath = `/rest/v1/payments?select=*&reference=eq.${encodeURIComponent(reference)}&booking_id=eq.${encodeURIComponent(booking.id)}&limit=1`;
+      }
+      const result = await supabase(paymentPath);
       const payment = result.data?.[0];
       if (!payment) return json(res, 404, { error: "Payment reference does not belong to this booking." });
       if (payment.status === "verified") return json(res, 200, { status: "verified" });
@@ -50,6 +57,7 @@ module.exports = async function handler(req, res) {
       });
     }
 
+    const booking = await findBookingForToken(body.token);
     const purpose = body.purpose;
     if (!["full", "deposit", "balance"].includes(purpose)) return json(res, 400, { error: "Select a valid payment." });
     if ((booking.payment_model === "full") !== (purpose === "full")) {

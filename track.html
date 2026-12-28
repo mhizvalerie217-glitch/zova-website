@@ -52,6 +52,24 @@ function showError(message) {
 
 async function loadBooking() {
   if (!token) {
+    if (paymentReference) {
+      try {
+        const response = await fetch("/api/payments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "verify", reference: paymentReference }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Payment verification could not be completed.");
+        state.replaceChildren(element("h2", "Payment verified"),
+          element("p", "Paystack confirmed your payment. For booking details, reopen the private tracking link from your original booking confirmation."),
+          element("p", "If you need help finding that link, contact ZOVA."));
+        return;
+      } catch (error) {
+        showError(error.message);
+        return;
+      }
+    }
     showError("A secure tracking link is required. Booking references alone cannot reveal booking details.");
     return;
   }

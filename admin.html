@@ -437,7 +437,29 @@ function renderBooking(booking) {
   payments.append(el("h4", "Payment history"));
   if (!booking.payments.length) payments.append(el("p", "No payment attempts yet.", "muted"));
   booking.payments.forEach((payment) => {
-    payments.append(el("div", `${payment.purpose} · ${money(payment.amount_kobo / 100)} · ${payment.status} · ${payment.reference}`, "pay-row"));
+    const row = el("div", undefined, "pay-row");
+    row.append(el("span", `${payment.purpose} · ${money(payment.amount_kobo / 100)} · ${payment.status} · ${payment.reference}`));
+    if (payment.status === "pending") {
+      const verify = el("button", "Verify with Paystack", "btn secondary"); verify.type = "button";
+      const result = el("span", "", "muted");
+      verify.addEventListener("click", async () => {
+        verify.disabled = true;
+        try {
+          const checked = await api("/api/payments", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "verify", reference: payment.reference }),
+          });
+          result.textContent = ` Paystack confirms ${checked.status}.`;
+          await loadBookings(true);
+        } catch (error) {
+          result.textContent = ` ${error.message}`;
+          verify.disabled = false;
+        }
+      });
+      row.append(document.createTextNode(" "), verify, result);
+    }
+    payments.append(row);
   });
   card.append(payments);
   if (booking.messages?.length) {

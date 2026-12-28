@@ -103,3 +103,54 @@ test("a successful provider response with the wrong amount cannot confirm a book
     assert.equal(calls, 0);
   } finally { global.fetch = previous; }
 });
+
+test("Paystack return verifies the payment by its private reference if the tracking token is missing", async () => {
+  const previousFetch = global.fetch;
+  const previousEnv = { ...process.env };
+  Object.assign(process.env, {
+    SUPABASE_URL: "https://database.example.test",
+    SUPABASE_SERVICE_ROLE_KEY: "test-service-key",
+    PAYSTACK_SECRET_KEY: "test-provider-key",
+  });
+  const reference = "zv_0123456789abcdef0123456789abcdef";
+  const calls = [];
+  global.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target.includes("consume_rate_limit")) return new Response("true");
+    if (target.includes(`/rest/v1/payments?select=*&reference=eq.${reference}`)) {
+      return new Response(JSON.stringify([{
+        id: "payment-id", booking_id: "booking", reference,
+        amount_kobo: 2300000, status: "pending",
+      }]));
+    }
+    if (target.includes(`/transaction/verify/${reference}`)) {
+      return new Response(JSON.stringify({ status: true, data: {
+        reference, amount: 2300000, currency: "NGN", status: "success", id: 123,
+      } }));
+    }
+    if (target.includes("/rpc/record_verified_payment")) {
+      calls.push(JSON.parse(options.body));
+      return new Response(JSON.stringify({ status: "verified" }));
+    }
+    if (target.includes("/rest/v1/bookings?")) {
+      return new Response(JSON.stringify([{
+        reference: "ZV-TEST", customer_email: "customer@example.test",
+        customer_phone: "08000000000", whatsapp_opt_in: false, status: "confirmed",
+      }]));
+    }
+    if (target.includes("/rest/v1/notification_jobs")) return new Response(null, { status: 201 });
+    throw new Error(`Unexpected request: ${target}`);
+  };
+  try {
+    const res = { setHeader() {}, end(body) { this.body = JSON.parse(body); } };
+    await handler({ method: "POST", headers: {}, body: {
+      action: "verify", reference,
+    } }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.status, "verified");
+    assert.deepEqual(calls, [{ p_reference: reference, p_transaction_id: "123" }]);
+  } finally {
+    global.fetch = previousFetch;
+    process.env = previousEnv;
+  }
+});
