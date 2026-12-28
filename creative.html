@@ -35,6 +35,17 @@ body{margin:0;background:#faf7ff;color:#21172b;font:16px/1.5 system-ui,sans-seri
   </form>
   <button id="logout" type="button">Sign out</button>
 </section>
+<section class="panel hidden" id="jobsPanel">
+  <h2>My bookings</h2><p id="jobsMessage" aria-live="polite"></p><div id="jobs"></div>
+</section>
+<section class="panel hidden" id="payoutPanel">
+  <h2>Payout account</h2><p id="payoutStatus"></p>
+  <form id="payoutForm">
+    <label>Paystack bank code <input type="text" name="bankCode" required inputmode="numeric" pattern="[0-9]{2,10}" maxlength="10"></label>
+    <label>Nigerian account number <input type="text" name="accountNumber" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="off"></label>
+    <button type="submit">Verify and submit payout account</button>
+  </form>
+</section>
 </main>
 <script>
 if (location.hash) history.replaceState(null, "", location.pathname + location.search);
@@ -51,13 +62,91 @@ async function loadAccount() {
     const result = await api({}, "/api/creatives?mine=1");
     document.getElementById("auth").classList.add("hidden");
     document.getElementById("account").classList.remove("hidden");
+    document.getElementById("jobsPanel").classList.toggle("hidden", result.profile?.status !== "approved");
+    document.getElementById("payoutPanel").classList.toggle("hidden", result.profile?.status !== "approved");
     document.getElementById("profileForm").classList.toggle("hidden", Boolean(result.profile));
     document.getElementById("profileStatus").textContent = result.profile
       ? `${result.profile.display_name} — ${result.profile.status}` : `Signed in as ${result.email}. Submit a profile to apply.`;
+    document.getElementById("payoutStatus").textContent = result.profile?.pending_paystack_recipient
+      ? `Account ${result.profile.payout_bank_name || ""} ending ${result.profile.payout_account_last4 || ""} is awaiting ZOVA approval.`
+      : result.profile?.has_payout_account
+        ? `Approved account: ${result.profile.payout_bank_name} ending ${result.profile.payout_account_last4}.`
+        : "Submit a Nigerian bank account verified by Paystack. ZOVA approval is required before payout.";
+    if (result.profile?.status === "approved") await loadJobs();
   } catch (error) {
     document.getElementById("auth").classList.remove("hidden");
     document.getElementById("account").classList.add("hidden");
     if (!error.message.includes("sign-in is required")) showMessage(error.message, true);
+  }
+  function node(tag, text) { const result = document.createElement(tag); if (text) result.textContent = text; return result; }
+  async function workflow(body, bookingId) {
+    return api({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, bookingId }) }, "/api/booking-workflow");
+  }
+  async function uploadFiles(bookingId, files, evidenceType) {
+    if (!files.length || files.length > 20) throw new Error("Select between one and twenty evidence files.");
+    const uploaded = [];
+    for (const file of files) {
+      const signed = await workflow({ action: "upload_url", evidenceType, contentType: file.type }, bookingId);
+      const result = await fetch(signed.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type, "x-upsert": "false" }, body: file });
+      if (!result.ok) throw new Error("Evidence upload failed. Try again.");
+      await workflow({ action: "confirm_upload", path: signed.path }, bookingId);
+      uploaded.push({ path: signed.path, type: evidenceType, content_type: file.type });
+    }
+    return uploaded;
+  }
+  async function loadJobs() {
+    const target = document.getElementById("jobs");
+    target.replaceChildren();
+    try {
+      const result = await api({}, "/api/creative-jobs");
+      if (!result.jobs.length) target.append(node("p", "No bookings assigned yet."));
+      for (const booking of result.jobs) {
+        const card = node("article");
+        card.className = "panel";
+        card.append(node("h3", `${booking.reference} · ${booking.event_type}`));
+        card.append(node("p", `${booking.status.replaceAll("_", " ")} · ${booking.location} · ${booking.event_start ? new Date(booking.event_start).toLocaleString() : "Remote editing"}`));
+        for (const complaint of booking.booking_complaints || []) {
+          const note = node("p", `Customer complaint (${complaint.status}): ${complaint.reason}`);
+          card.append(note);
+          if (complaint.status !== "resolved") {
+            const form = document.createElement("form");
+            const message = document.createElement("textarea");
+            message.required = true; message.maxLength = 4000; message.placeholder = "Respond to the customer and ZOVA";
+            const files = document.createElement("input");
+            files.type = "file"; files.multiple = true; files.accept = "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,application/pdf";
+            const submit = node("button", "Send response"); submit.type = "submit";
+            form.append(message, files, submit);
+            form.addEventListener("submit", async (event) => {
+              event.preventDefault(); submit.disabled = true;
+              try {
+                const evidence = files.files.length ? await uploadFiles(booking.id, [...files.files], "response") : [];
+                await workflow({ action: "complaint_reply", complaintId: complaint.id, message: message.value, evidence }, booking.id);
+                await loadJobs();
+              } catch (error) { document.getElementById("jobsMessage").textContent = error.message; submit.disabled = false; }
+            });
+            card.append(form);
+          }
+        }
+        if (booking.status === "confirmed" && booking.payment_status === "paid") {
+          const form = document.createElement("form");
+          const files = document.createElement("input");
+          files.type = "file"; files.required = true; files.multiple = true;
+          files.accept = "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,application/pdf";
+          const submit = node("button", "Submit delivery evidence"); submit.type = "submit";
+          form.append(node("p", "Upload substantial delivery evidence before requesting receipt confirmation."), files, submit);
+          form.addEventListener("submit", async (event) => {
+            event.preventDefault(); submit.disabled = true;
+            try {
+              const evidence = await uploadFiles(booking.id, [...files.files], "delivery");
+              await workflow({ action: "complete", evidence }, booking.id);
+              await loadJobs();
+            } catch (error) { document.getElementById("jobsMessage").textContent = error.message; submit.disabled = false; }
+          });
+          card.append(form);
+        }
+        target.append(card);
+      }
+    } catch (error) { document.getElementById("jobsMessage").textContent = error.message; }
   }
 }
 document.getElementById("authForm").addEventListener("submit", async (event) => {
@@ -80,6 +169,18 @@ document.getElementById("profileForm").addEventListener("submit", async (event) 
       action: "apply", displayName: data.get("displayName"), services: data.getAll("services"),
     }) });
     showMessage(result.message);
+    await loadAccount();
+  } catch (error) { showMessage(error.message, true); }
+});
+document.getElementById("payoutForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = new FormData(event.currentTarget);
+  try {
+    const result = await api({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      action: "payout_account", bankCode: data.get("bankCode"), accountNumber: data.get("accountNumber"),
+    }) });
+    showMessage(result.message);
+    event.currentTarget.reset();
     await loadAccount();
   } catch (error) { showMessage(error.message, true); }
 });

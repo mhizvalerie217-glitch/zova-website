@@ -162,11 +162,81 @@ function render(result) {
     messages.append(item);
   });
   state.append(messages);
+  if (booking.status === "awaiting_customer_confirmation") {
+    const evidenceSection = element("section");
+    evidenceSection.append(element("h3", "Delivery evidence"));
+    const evidence = element("p", "Loading delivery evidence…", "muted");
+    evidenceSection.append(evidence);
+    state.append(evidenceSection);
+    customerWorkflow({ action: "customer_evidence", token }).then((result) => {
+      evidence.replaceChildren();
+      if (!result.evidence.length) evidence.append(element("span", "No delivery evidence is available. Report a problem or contact ZOVA."));
+      for (const item of result.evidence) {
+        const link = element("a", `${item.evidence_type} · Open evidence`);
+        link.href = item.downloadUrl; link.target = "_blank"; link.rel = "noopener noreferrer";
+        evidence.append(link, element("br"));
+      }
+    }).catch((error) => { evidence.textContent = error.message; });
+  }
   const actions = element("div", undefined, "actions");
+  if (booking.status === "awaiting_customer_confirmation") {
+    const confirm = element("button", "Confirm Receipt", "btn"); confirm.type = "button";
+    confirm.addEventListener("click", async () => {
+      confirm.disabled = true;
+      try {
+        await customerWorkflow({ action: "confirm_receipt", token });
+        await loadBooking();
+      } catch (error) { confirm.disabled = false; showError(error.message); }
+    });
+    actions.append(confirm);
+  }
+  if (["confirmed", "awaiting_customer_confirmation"].includes(booking.status) && booking.payment_status === "paid") {
+    const problem = element("button", "Report a problem", "btn secondary"); problem.type = "button";
+    problem.addEventListener("click", () => renderComplaintForm(actions));
+    actions.append(problem);
+  }
   const cancel = element("a", "Request cancellation by email", "btn secondary");
   cancel.href = `mailto:thezovaedits@gmail.com?subject=${encodeURIComponent(`Cancellation request ${booking.reference}`)}&body=${encodeURIComponent(`Please review my cancellation request for booking ${booking.reference}.`)}`;
   actions.append(cancel);
   state.append(actions);
+}
+
+async function customerWorkflow(body) {
+  const response = await fetch("/api/booking-workflow", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Request failed.");
+  return result;
+}
+
+function renderComplaintForm(container) {
+  const form = element("form");
+  const reason = element("textarea"); reason.required = true; reason.minLength = 10; reason.maxLength = 4000;
+  reason.placeholder = "Describe what is incomplete, poor-quality or undelivered.";
+  const files = element("input"); files.type = "file"; files.multiple = true;
+  files.max = "20";
+  files.accept = "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,application/pdf";
+  const submit = element("button", "Submit complaint", "btn"); submit.type = "submit";
+  const message = element("p", "");
+  form.append(element("label", "Describe the problem"), reason, element("label", "Supporting evidence (optional)"), files, submit, message);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault(); submit.disabled = true;
+    try {
+      if (files.files.length > 20) throw new Error("Select no more than twenty evidence files.");
+      const evidence = [];
+      for (const file of files.files) {
+        const signed = await customerWorkflow({ action: "upload_url", token, evidenceType: "complaint", contentType: file.type });
+        const uploaded = await fetch(signed.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type, "x-upsert": "false" }, body: file });
+        if (!uploaded.ok) throw new Error("Evidence upload failed. Try again.");
+        await customerWorkflow({ action: "confirm_upload", token, path: signed.path });
+        evidence.push({ path: signed.path, content_type: file.type });
+      }
+      await customerWorkflow({ action: "complaint", token, reason: reason.value, evidence });
+      await loadBooking();
+    } catch (error) { message.textContent = error.message; submit.disabled = false; }
+  });
+  container.append(form);
 }
 
 async function startPayment(purpose, button) {
