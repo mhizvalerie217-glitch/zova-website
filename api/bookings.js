@@ -35,6 +35,9 @@ module.exports = async function handler(req, res) {
     const coverage = body.coveragePreference;
     const selectedCount = Number(body.coverageCount);
 
+    if (typeof body.creativeId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.creativeId)) {
+      return json(res, 400, { error: "Select an available creative." });
+    }
     if (!name || !validEmail(email) || !phone || !eventType) {
       return json(res, 400, { error: "Enter your name, a valid email, phone number and event type." });
     }
@@ -113,15 +116,24 @@ module.exports = async function handler(req, res) {
       price_transport_naira: calculated.transportation,
       price_snapshot: { ...calculated, total: calculated.total, rates: config.rates },
       pricing_version: config.version,
+      creative_id: body.creativeId,
     };
-    const saved = await supabase("/rest/v1/rpc/create_booking_request", {
-      method: "POST",
-      body: JSON.stringify({
-        p_booking: booking,
-        p_token_hash: digest,
-        p_expires_at: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-      }),
-    });
+    let saved;
+    try {
+      saved = await supabase("/rest/v1/rpc/create_booking_request", {
+        method: "POST",
+        body: JSON.stringify({
+          p_booking: booking,
+          p_token_hash: digest,
+          p_expires_at: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+        }),
+      });
+    } catch (error) {
+      if (error.providerCode === "P0001" && ["Creative is not available", "Creative does not offer the selected services"].includes(error.message)) {
+        throw Object.assign(new Error("This creative is no longer available for the selected services. Please choose another."), { status: 409 });
+      }
+      throw error;
+    }
     const row = saved.data;
     if (!row) throw new Error("The booking request was not saved.");
 

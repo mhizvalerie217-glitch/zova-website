@@ -92,6 +92,7 @@ function render(result) {
     ["Payment status", booking.payment_status.replaceAll("_", " ")],
     ["Event date and start", date(booking.event_start)],
     ["Location", booking.location],
+    ["Creative", booking.creative?.display_name || "Not assigned"],
     ["Duration", booking.duration_hours ? `${booking.duration_hours} hour(s)` : "Video editing"],
     ["Service", booking.booking_mode === "package" ? "Photography + videography special package" : booking.services.join(" + ")],
     ["Coverage", booking.coverage_category],

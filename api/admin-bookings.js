@@ -132,6 +132,14 @@ async function updateDetails(booking, changes) {
     "services", "package_type", "edit_type",
   ];
   const affectsPrice = Object.keys(changes).some((key) => priceFields.includes(key));
+  if (booking.creative_id && changes.services !== undefined) {
+    const profile = await supabase(`/rest/v1/creative_profiles?select=services,status&user_id=eq.${encodeURIComponent(booking.creative_id)}&limit=1`);
+    const creative = profile.data?.[0];
+    if (!creative || creative.status !== "approved" || !Array.isArray(changes.services)
+      || changes.services.some((service) => !creative.services.includes(service))) {
+      throw Object.assign(new Error("The assigned creative must be approved and offer all selected services."), { status: 409 });
+    }
+  }
   if (affectsPrice && !["requested", "approved", "awaiting_deposit"].includes(booking.status)) {
     throw Object.assign(new Error("Pricing details cannot be changed after the booking is confirmed."), { status: 409 });
   }
@@ -253,7 +261,7 @@ module.exports = async function handler(req, res) {
       const from = params.get("from");
       const to = params.get("to");
       const page = Math.max(0, Number(params.get("page") || 0));
-      const filters = ["select=*", `order=created_at.desc`, `limit=50`, `offset=${page * 50}`];
+      const filters = ["select=*,creative:creative_profiles(display_name)", `order=created_at.desc`, `limit=50`, `offset=${page * 50}`];
       if (status) filters.push(`status=eq.${encodeURIComponent(status)}`);
       if (from) filters.push(`event_start=gte.${encodeURIComponent(from)}`);
       if (to) filters.push(`event_start=lte.${encodeURIComponent(to)}`);

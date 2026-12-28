@@ -1,5 +1,10 @@
 # ZOVA booking platform
 
+> **Work in progress:** Creative registration, profile review and selection are
+> a first stage only. The completion, receipt, evidence, complaint, commission,
+> payout and dispute-refund workflows are not implemented. Do not deploy this
+> branch as the requested payout system or make payouts based on these changes.
+
 The existing ZOVA website is retained as a static page. Vercel serves it and the
 dependency-free Node.js serverless functions under `api/`. Supabase is the
 database and admin identity provider; Paystack is used for payment initiation,
@@ -51,6 +56,22 @@ payment attempt is pending and after a payment has been received.
    Do not expose the service-role key in the browser or commit it to the repository.
    Password recovery links landing on the homepage are forwarded to the admin
    password setup page. After setting a password, administrators sign in normally.
+
+For testing the unfinished creative stage, apply
+`supabase/migrations/202612280001_creative_profiles.sql` after the original
+migration on a test project, enable Supabase email signup and confirmation, and
+allow the deployed `/creative.html` URL in the Auth redirect allowlist.
+Creatives register and confirm their email, sign in, and submit a profile for
+admin review. Only approved profiles appear in the booking form. The selected
+creative is checked and assigned atomically when the booking is created.
+Existing bookings remain unassigned. The existing price calculation is still
+platform-wide; creative-specific pricing and content-creation bookings are not
+implemented. No creative account can release a payout.
+
+The migration changes booking creation to require a creative. Coordinate the
+database and application rollout in a maintenance window, and ensure approved
+creatives are available before accepting new requests. Do not apply it to
+production until the remaining workflows and end-to-end testing are complete.
 
 Customer tracking tokens are high-entropy, stored only as hashes, expire after
 one year and travel in URL fragments rather than server-visible query strings.

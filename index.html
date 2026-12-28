@@ -36,7 +36,7 @@ footer{background:#21102f;color:#fff;padding:38px 0}.foot{display:flex;justify-c
 </style>
 </head>
 <body>
-<header><div class="wrap nav"><a class="logo" href="#home" aria-label="ZOVA home"><span class="logo-mark">ZOVA</span></a><nav class="navlinks"><a href="#services">Services</a><a href="#about">About</a><a href="#booking">Book</a><a href="/track.html">Track</a></nav><a class="btn" href="#booking">Make an enquiry</a></div></header>
+<header><div class="wrap nav"><a class="logo" href="#home" aria-label="ZOVA home"><span class="logo-mark">ZOVA</span></a><nav class="navlinks"><a href="#services">Services</a><a href="#about">About</a><a href="#booking">Book</a><a href="/track.html">Track</a><a href="/creative.html">Creatives</a></nav><a class="btn" href="#booking">Make an enquiry</a></div></header>
 <main>
 <section class="hero" id="home"><div class="wrap hero-grid"><div><div class="eyebrow">Your moment, beautifully captured</div><h1>Be present.<br>We'll capture<br>the memories.</h1><p>Your personal mobile photography and videography team. Enjoy your event, your people and every little moment — without worrying about getting the perfect shot.</p><div class="hero-actions"><a class="btn" href="#booking">Book your ZOVA experience</a><a class="btn outline" href="#services">Explore services</a></div></div><div class="visual" aria-label="Abstract purple ZOVA brand visual"><div class="visual-card"><small>Moments worth keeping</small><div class="big">Live it.<br>We'll get it.</div><div class="visual-pill">Photography · Video · Editing</div></div></div></div></section>
 <section id="services"><div class="wrap"><div class="section-head"><div class="eyebrow">What we do</div><h2>Your moments, our camera roll.</h2><p>Choose the coverage that works for you. ZOVA's team works with smartphones and professional cameras, depending on your booking and the experience you want.</p></div><div class="cards">
@@ -57,6 +57,7 @@ footer{background:#21102f;color:#fff;padding:38px 0}.foot{display:flex;justify-c
 <label class="mode-choice"><input type="radio" name="bookingMode" value="package"><strong>Special full package</strong><small>Full-event photo + video package for selected occasions.</small></label>
 <label class="mode-choice"><input type="radio" name="bookingMode" value="editing"><strong>Video editing</strong><small>Request a short vlog or long video edit.</small></label>
 </div></div>
+<div class="field"><label for="creative">Choose a creative *</label><select id="creative" name="creativeId" required><option value="">Loading creatives…</option></select><div class="inline-help" id="creativeHelp">Only approved creatives offering all selected services are shown.</div></div>
 <div class="field"><label for="name">Your full name *</label><input id="name" name="name" autocomplete="name" required placeholder="Enter your name"></div>
 <div class="two"><div class="field"><label for="email">Your email address *</label><input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"></div><div class="field"><label for="phone">Phone number *</label><input id="phone" name="phone" type="tel" autocomplete="tel" required placeholder="+234..."></div></div>
 <div class="field"><label for="event">What is the occasion? *</label><select id="event" name="eventType" required><option value="">Choose an occasion</option><option>Birthday</option><option>Wedding</option><option>Proposal</option><option>Romantic date</option><option>Dinner date</option><option>Graduation</option><option>Corporate event</option><option>Concert / Party</option><option>Beach party</option><option>Yacht party</option><option>Vacation / Outing</option><option>Personal lifestyle content</option><option>Video editing</option><option>Other</option></select></div>
@@ -94,7 +95,7 @@ footer{background:#21102f;color:#fff;padding:38px 0}.foot{display:flex;justify-c
 <article><h3>What is the cancellation policy?</h3><p>Request cancellations by email at least 48 hours before the booking. Any eligible refund is returned to the original payment account.</p></article>
 </div></div></section>
 </main>
-<footer><div class="wrap foot"><div><a class="logo" href="#home" aria-label="ZOVA home"><span class="logo-mark">ZOVA</span></a><p>Be present. We'll capture the memories.</p></div><div><p>Bookings and enquiries</p><a href="mailto:thezovaedits@gmail.com">thezovaedits@gmail.com</a><p><a href="https://wa.me/2348123555812">WhatsApp: +234 812 355 5812</a></p><p><a href="/track.html">Track a booking</a></p></div><div><p>© <span id="year"></span> ZOVA. All moments reserved.</p><p>Lagos State, Nigeria · Available 24 hours daily</p></div></div></footer>
+<footer><div class="wrap foot"><div><a class="logo" href="#home" aria-label="ZOVA home"><span class="logo-mark">ZOVA</span></a><p>Be present. We'll capture the memories.</p></div><div><p>Bookings and enquiries</p><a href="mailto:thezovaedits@gmail.com">thezovaedits@gmail.com</a><p><a href="https://wa.me/2348123555812">WhatsApp: +234 812 355 5812</a></p><p><a href="/track.html">Track a booking</a></p><p><a href="/creative.html">Creative accounts</a></p></div><div><p>© <span id="year"></span> ZOVA. All moments reserved.</p><p>Lagos State, Nigeria · Available 24 hours daily</p></div></div></footer>
 <script>
 document.getElementById("year").textContent = new Date().getFullYear();
 const form = document.getElementById("bookingForm");
@@ -103,6 +104,30 @@ const submitButton = document.getElementById("submitBooking");
 const resultBox = document.getElementById("bookingResult");
 let estimateVersion = 0;
 let estimateTimer = null;
+let creatives = [];
+
+function renderCreatives() {
+  const select = document.getElementById("creative");
+  const previous = select.value;
+  const required = selectedMode() === "package" ? ["photography", "videography"]
+    : selectedMode() === "editing" ? ["editing"]
+      : [...form.querySelectorAll('input[name="service"]:checked')].map((item) => item.value);
+  select.replaceChildren(new Option("Choose a creative", ""));
+  for (const creative of creatives) {
+    if (required.every((service) => creative.services.includes(service))) {
+      select.add(new Option(`${creative.display_name} — ${creative.services.join(", ")}`, creative.user_id));
+    }
+  }
+  select.value = [...select.options].some((option) => option.value === previous) ? previous : "";
+}
+
+fetch("/api/creatives").then(async (response) => {
+  if (!response.ok) throw new Error("Could not load creatives. Please refresh the page.");
+  creatives = (await response.json()).creatives;
+  renderCreatives();
+}).catch((error) => {
+  document.getElementById("creativeHelp").textContent = error.message;
+});
 
 const money = (value) => new Intl.NumberFormat("en-NG", {
   style: "currency", currency: "NGN", maximumFractionDigits: 0
@@ -217,6 +242,7 @@ function updateEstimate() {
 form.addEventListener("change", (event) => {
   if (event.target.name === "bookingMode") setMode();
   if (event.target.name === "coveragePreference") setMode();
+  if (["bookingMode", "service"].includes(event.target.name)) renderCreatives();
   if (["bookingMode", "coveragePreference", "attendeesCount", "coverageCount", "durationHours", "packageAttendees", "packageDuration", "service", "packageType", "editType", "eventType"].includes(event.target.name)) updateEstimate();
 });
 form.addEventListener("input", (event) => {
@@ -234,6 +260,7 @@ form.addEventListener("submit", async (event) => {
   const attendees = mode === "package" ? Number(data.get("packageAttendees")) : Number(data.get("attendeesCount"));
   const payload = {
     bookingMode: mode,
+    creativeId: data.get("creativeId"),
     name: data.get("name"),
     email: data.get("email"),
     phone: data.get("phone"),
@@ -282,6 +309,7 @@ form.addEventListener("submit", async (event) => {
     form.reset();
     document.querySelector('input[name="bookingMode"][value="standard"]').checked = true;
     setMode();
+    renderCreatives();
     resultBox.scrollIntoView({ behavior: "smooth", block: "center" });
   } catch (error) {
     const message = document.createElement("p");

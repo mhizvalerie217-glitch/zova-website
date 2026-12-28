@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Creative account — ZOVA</title>
+<style>
+body{margin:0;background:#faf7ff;color:#21172b;font:16px/1.5 system-ui,sans-serif}.wrap{max-width:660px;margin:40px auto;padding:0 20px}.panel{background:white;border:1px solid #e8def4;border-radius:20px;padding:24px;margin-top:24px}a{color:#5b2b91}label{display:block;margin:12px 0}input[type=email],input[type=password],input[type=text]{display:block;width:100%;box-sizing:border-box;padding:12px;border:1px solid #d5c6e4;border-radius:8px}button{background:#9148f5;color:white;border:0;border-radius:10px;padding:12px 18px;font-weight:700;cursor:pointer;margin:8px 8px 0 0}.hidden{display:none}.error{color:#8e2020}
+</style>
+</head>
+<body><main class="wrap">
+<a href="/">ZOVA</a><h1>Creative account</h1>
+<p>Register, confirm your email and submit your profile for administrator review.</p>
+<p id="message" aria-live="polite"></p>
+<section class="panel" id="auth">
+  <form id="authForm">
+    <label>Email <input type="email" name="email" required maxlength="254" autocomplete="email"></label>
+    <label>Password <input type="password" name="password" required minlength="8" maxlength="256" autocomplete="current-password"></label>
+    <button type="submit" name="action" value="login">Sign in</button>
+    <button type="submit" name="action" value="register">Register</button>
+  </form>
+</section>
+<section class="panel hidden" id="account">
+  <p id="profileStatus"></p>
+  <form id="profileForm">
+    <label>Display name <input type="text" name="displayName" required minlength="2" maxlength="100"></label>
+    <fieldset><legend>Services</legend>
+      <label><input type="checkbox" name="services" value="photography"> Photography</label>
+      <label><input type="checkbox" name="services" value="videography"> Videography</label>
+      <label><input type="checkbox" name="services" value="editing"> Video editing</label>
+      <label><input type="checkbox" name="services" value="content_creation"> Content creation</label>
+    </fieldset>
+    <button type="submit">Submit profile</button>
+  </form>
+  <button id="logout" type="button">Sign out</button>
+</section>
+</main>
+<script>
+if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+const message = document.getElementById("message");
+function showMessage(text, error = false) { message.textContent = text; message.className = error ? "error" : ""; }
+async function api(options = {}, url = "/api/creatives") {
+  const response = await fetch(url, options);
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Request failed.");
+  return result;
+}
+async function loadAccount() {
+  try {
+    const result = await api({}, "/api/creatives?mine=1");
+    document.getElementById("auth").classList.add("hidden");
+    document.getElementById("account").classList.remove("hidden");
+    document.getElementById("profileForm").classList.toggle("hidden", Boolean(result.profile));
+    document.getElementById("profileStatus").textContent = result.profile
+      ? `${result.profile.display_name} — ${result.profile.status}` : `Signed in as ${result.email}. Submit a profile to apply.`;
+  } catch (error) {
+    document.getElementById("auth").classList.remove("hidden");
+    document.getElementById("account").classList.add("hidden");
+    if (!error.message.includes("sign-in is required")) showMessage(error.message, true);
+  }
+}
+document.getElementById("authForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = new FormData(event.currentTarget);
+  try {
+    const result = await api({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      action: event.submitter.value, email: data.get("email"), password: data.get("password"),
+    }) });
+    showMessage(result.message);
+    event.currentTarget.reset();
+    if (event.submitter.value === "login") await loadAccount();
+  } catch (error) { showMessage(error.message, true); }
+});
+document.getElementById("profileForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = new FormData(event.currentTarget);
+  try {
+    const result = await api({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      action: "apply", displayName: data.get("displayName"), services: data.getAll("services"),
+    }) });
+    showMessage(result.message);
+    await loadAccount();
+  } catch (error) { showMessage(error.message, true); }
+});
+document.getElementById("logout").addEventListener("click", async () => {
+  try { await api({ method: "DELETE" }); showMessage("Signed out."); await loadAccount(); }
+  catch (error) { showMessage(error.message, true); }
+});
+loadAccount();
+</script>
+</body>
+</html>

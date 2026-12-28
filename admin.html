@@ -47,6 +47,7 @@
       <div id="bookings"></div>
       <button id="loadMore" class="btn secondary hidden" type="button">Load more</button>
     </section>
+    <section class="panel"><h2>Creative profiles</h2><p class="muted">Review profiles before they appear in the booking form.</p><p id="creativeMessage" class="msg" aria-live="polite"></p><div id="creativeList"></div></section>
     <section class="panel"><h2>Notification delivery</h2><p class="muted">Failed and not-yet-configured email or WhatsApp messages are listed here and retried by the scheduled job.</p><div id="notifications"></div></section>
     <section class="panel">
       <h2>Pricing controls</h2>
@@ -121,6 +122,7 @@ function showDashboard(session) {
   document.getElementById("adminsPanel").classList.toggle("hidden", session.role !== "owner");
   loadBookings(true);
   loadPricing();
+  loadCreatives();
   if (session.role === "owner") loadAdmins();
 }
 async function checkSession() {
@@ -243,6 +245,7 @@ function renderBooking(booking) {
   card.append(heading);
   const customer = el("p", `${booking.customer_name} · ${booking.customer_email} · ${booking.customer_phone}`);
   card.append(customer);
+  card.append(el("p", `Creative: ${booking.creative?.display_name || "Not assigned (legacy booking)"}`));
   card.append(el("p", `${booking.location} · ${booking.event_start ? new Date(booking.event_start).toLocaleString() : "Video editing"} · ${booking.duration_hours || "—"} hour(s)`));
   card.append(el("p", `${booking.coverage_category} · ${booking.coverage_count} people covered · Attendees: ${booking.attendees_count} · Services: ${booking.services.join(" + ")}`));
   const snapshot = booking.price_snapshot || {};
@@ -436,6 +439,34 @@ function renderBooking(booking) {
   card.append(actions);
   bookingsNode.append(card);
 }
+async function loadCreatives() {
+  const list = document.getElementById("creativeList");
+  try {
+    const result = await api("/api/admin-creatives");
+    list.replaceChildren();
+    if (!result.creatives.length) list.append(el("p", "No creative profiles yet.", "muted"));
+    for (const creative of result.creatives) {
+      const card = el("div", undefined, "card");
+      card.append(el("strong", creative.display_name), el("p", `${creative.services.join(", ")} · ${creative.status}`));
+      for (const [status, label] of [["approved", "Approve"], ["suspended", "Suspend"], ["rejected", "Reject"]]) {
+        const button = el("button", label, "btn secondary");
+        button.type = "button";
+        button.disabled = creative.status === status;
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            await api("/api/admin-creatives", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: creative.user_id, status }) });
+            setMessage("creativeMessage", "Creative profile updated.");
+            await loadCreatives();
+          } catch (error) { setMessage("creativeMessage", error.message, "error"); button.disabled = false; }
+        });
+        card.append(button);
+      }
+      list.append(card);
+    }
+  } catch (error) { setMessage("creativeMessage", error.message, "error"); }
+}
+
 async function loadPricing() {
   try {
     const config = await api("/api/admin-pricing");
