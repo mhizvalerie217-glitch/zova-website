@@ -33,13 +33,31 @@ footer{background:#21102f;color:#fff;padding:38px 0}.foot{display:flex;justify-c
 @media(max-width:760px){.nav{height:66px}.logo img{width:88px;height:48px}.navlinks{gap:13px;font-size:.8rem}.navlinks a:nth-child(2){display:none}.nav .btn{padding:10px 14px;font-size:.8rem}.hero{padding:58px 0}.hero-grid,.split,.booking{grid-template-columns:1fr}.visual{min-height:330px}.cards{grid-template-columns:1fr 1fr}.booking-aside{position:static}.two{grid-template-columns:1fr}.faq{grid-template-columns:1fr}.foot{align-items:flex-start;flex-direction:column}section{padding:60px 0}section::before{background-size:390px 320px}}
 @media(max-width:460px){.cards{grid-template-columns:1fr}.wrap{width:min(100% - 30px,1120px)}form{padding:21px}.options,.booking-mode{grid-template-columns:1fr}.hero h1{font-size:3.2rem}.navlinks{gap:8px;font-size:.74rem}.nav .btn{padding:9px 10px;font-size:.74rem}section::before{background-size:330px 280px}}
 @media(max-width:350px){.navlinks{gap:6px;font-size:.68rem}.nav .btn{padding:8px;font-size:.68rem}}
+:root{--purple:#6c36b3;--deep:#26163b;--lav:#eee7f7;--pale:#f8f6fb;--ink:#282133;--muted:#6d6676;--line:#e7e1ed}
+html{scroll-padding-top:90px}body{line-height:1.6}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ac86db;outline-offset:3px}
+.wrap{width:min(1200px,calc(100% - 48px))}header{background:rgba(255,255,255,.97)}.nav{height:78px;gap:24px}.logo-mark{font-size:1.35rem;letter-spacing:.18em;color:#6332a6}.navlinks{margin-left:auto;gap:30px;font-weight:600}.nav .btn{padding:11px 20px;font-size:.88rem}.menu-toggle{display:none}
+.btn{background:#6332a6;transition:background .2s,transform .2s}.btn.outline{background:transparent;color:var(--deep);border-color:#bcaacb}.btn.outline:hover{background:#eee7f7;color:var(--deep)}
+section{padding:96px 0}section::before{display:none}.eyebrow{font-size:.72rem;letter-spacing:.16em}.section-head h2{font-size:clamp(2rem,3.8vw,3rem);letter-spacing:-.03em}.section-head p{font-size:1rem}
+.hero{padding:76px 0 66px;background:#f7f3fa}.hero-grid{grid-template-columns:1fr .95fr;gap:72px}.hero h1{font-size:clamp(3rem,5.4vw,5rem);line-height:1.06}.hero p{font-size:1.04rem;max-width:510px}.hero-note{display:flex;align-items:center;gap:10px;margin-top:30px;color:#625b6b;font-size:.83rem}.hero-note span{display:inline-block;width:7px;height:7px;border-radius:50%;background:#7d4cb9}
+.visual{min-height:450px;background:linear-gradient(150deg,#352044,#6f4a8f 60%,#c4aed1);box-shadow:none;border-radius:28px}.visual:before{width:64%;height:86%;left:18%;top:7%;border-color:#ffffff42}.visual:after{width:38%;height:53%;right:-4%;bottom:3%;border-color:#ffffff35}.visual-card{left:8%;right:8%;top:8%;bottom:8%;padding:28px;background:#2412381a}.visual-card .big{font-size:clamp(2.5rem,4vw,3.8rem)}.visual-card small{font-size:.68rem}.visual-pill{font-size:.75rem}
+.services-intro{display:flex;justify-content:space-between;align-items:end;gap:24px}.services-intro .section-head{margin-bottom:34px}.text-link{color:#6332a6;font-weight:700;font-size:.9rem}.services-intro>.text-link{margin-bottom:40px}
+.cards{gap:14px}.service{border-radius:18px;padding:24px;min-height:190px}.service:hover{transform:translateY(-2px);box-shadow:0 12px 28px #32144f0d}.service-icon{width:40px;height:40px;border-radius:12px;font-size:1rem}.service h3{font-size:1rem}
+.discover{background:#f8f6fb}.discover-heading{display:flex;justify-content:space-between;gap:24px;align-items:end}.discover-heading .section-head{margin-bottom:30px}.creative-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.creative-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;min-width:0}.creative-avatar{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#eee7f7;color:#6332a6;font:600 1.15rem Georgia,serif}.creative-card h3{margin:18px 0 5px;font-size:1.05rem;overflow-wrap:anywhere}.creative-card p{color:var(--muted);font-size:.88rem;margin:0 0 14px}.creative-card a{font-size:.86rem;font-weight:700;color:#6332a6}.creative-status{color:var(--muted);font-size:.9rem}.discover-foot{margin:24px 0 0;color:var(--muted);font-size:.9rem}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}.step{border-top:1px solid #dcd0e5;padding-top:22px}.step-number{font:500 1.6rem Georgia,serif;color:#9e7abf}.step h3{font-size:1.05rem;margin:12px 0 8px}.step p{color:var(--muted);margin:0;font-size:.92rem}
+.booking-aside{background:#2d1b40}.faq article{background:#fff}.founder{background:linear-gradient(120deg,#f6f1fa,#fff)}.founder-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:72px;align-items:center}.founder-photo{min-height:410px;border-radius:22px;background:linear-gradient(145deg,#e1d4eb,#f2eaf7);display:flex;align-items:end;padding:24px;color:#675674}.founder-photo:has(img){position:relative;overflow:hidden;aspect-ratio:4/5;padding:0}.founder-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.founder-copy h2{font:500 clamp(2.2rem,4vw,3.4rem)/1.1 Georgia,serif;letter-spacing:-.03em;color:var(--deep);margin:10px 0 20px}.founder-copy p{color:#625a69}.founder-name{font-weight:750;color:var(--deep)!important;margin:24px 0 0}.founder-title{font-size:.88rem;margin:0}.founder-achievements{border-top:1px solid #e1d5e8;margin-top:25px;padding-top:18px}.founder-achievements h3{font-size:.88rem;margin:0 0 6px}.founder-achievements p{font-size:.88rem;margin:0}
+.field input[type="checkbox"],.field input[type="radio"]{width:auto;padding:0}
+.booking>*,.field input,.field select,.field textarea{min-width:0}
+footer{background:#241632;padding:58px 0 22px}.foot{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:36px;align-items:start}.foot .logo-mark{color:#fff}.foot h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;margin:4px 0 15px;color:#dfcfee}.foot p,.foot a:not(.logo){color:#d4c8dd;font-size:.9rem}.foot a:not(.logo){display:block;margin:8px 0}.foot a:hover{text-decoration:underline}.footer-bottom{border-top:1px solid #ffffff24;margin-top:38px;padding-top:18px;display:flex;justify-content:space-between;gap:16px;color:#c9b9d5;font-size:.8rem}
+@media(max-width:760px){.wrap{width:min(100% - 36px,1200px)}.nav{height:auto;min-height:68px;flex-wrap:wrap;gap:0}.menu-toggle{display:inline-flex;margin-left:auto;border:1px solid var(--line);border-radius:9px;padding:8px 12px;color:var(--deep);background:#fff;font:inherit;font-weight:700}.navlinks{display:none;order:3;flex:0 0 100%;margin:0;padding:12px 0 18px;flex-direction:column;align-items:stretch;gap:0}.navlinks.open{display:flex}.navlinks a,.navlinks a:nth-child(2){display:block;padding:10px 0;font-size:.94rem}.nav .btn{margin-left:10px;padding:9px 14px}.hero{padding:58px 0}.hero-grid,.founder-grid{grid-template-columns:1fr;gap:36px}.booking{grid-template-columns:minmax(0,1fr)}.hero h1{font-size:clamp(2.8rem,10vw,4rem)}.visual{min-height:300px}.creative-grid,.steps{grid-template-columns:1fr 1fr}.foot{grid-template-columns:1fr 1fr}.foot>div:first-child{grid-column:1/-1}section{padding:68px 0}.founder-photo{min-height:300px}}
+@media(max-width:460px){.creative-grid,.steps,.foot{grid-template-columns:1fr}.foot>div:first-child{grid-column:auto}.services-intro,.discover-heading{display:block}.services-intro>.text-link{display:inline-block;margin:0 0 25px}.founder-grid{gap:28px}.footer-bottom{flex-direction:column}.nav .btn{font-size:.78rem}.menu-toggle{font-size:.8rem}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
 </style>
 </head>
 <body>
-<header><div class="wrap nav"><a class="logo" href="#home" aria-label="ZOVA home"><span class="logo-mark">ZOVA</span></a><nav class="navlinks"><a href="#services">Services</a><a href="#about">About</a><a href="#booking">Book</a><a href="/track.html">Track</a><a href="/creative.html">Creatives</a></nav><a class="btn" href="#booking">Make an enquiry</a></div></header>
+<header><div class="wrap nav"><a class="logo" href="#home" aria-label="ZOVA home"><span class="logo-mark">ZOVA</span></a><button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="primaryNav">Menu</button><nav class="navlinks" id="primaryNav" aria-label="Main navigation"><a href="#services">Services</a><a href="#discover">Discover</a><a href="#how-it-works">How it works</a><a href="/track.html">Track booking</a><a href="/creative.html">For creatives</a></nav><a class="btn" href="#booking">Book now</a></div></header>
 <main>
-<section class="hero" id="home"><div class="wrap hero-grid"><div><div class="eyebrow">Your moment, beautifully captured</div><h1>Be present.<br>We'll capture<br>the memories.</h1><p>Your personal mobile photography and videography team. Enjoy your event, your people and every little moment — without worrying about getting the perfect shot.</p><div class="hero-actions"><a class="btn" href="#booking">Book your ZOVA experience</a><a class="btn outline" href="#services">Explore services</a></div></div><div class="visual" aria-label="Abstract purple ZOVA brand visual"><div class="visual-card"><small>Moments worth keeping</small><div class="big">Live it.<br>We'll get it.</div><div class="visual-pill">Photography · Video · Editing</div></div></div></div></section>
-<section id="services"><div class="wrap"><div class="section-head"><div class="eyebrow">What we do</div><h2>Your moments, our camera roll.</h2><p>Choose the coverage that works for you. ZOVA's team works with smartphones and professional cameras, depending on your booking and the experience you want.</p></div><div class="cards">
+<section class="hero" id="home"><div class="wrap hero-grid"><div><div class="eyebrow">Made for moments worth keeping · Lagos</div><h1>Be present.<br>Let the moment live on.</h1><p>Find creatives for photography, video and editing, and enjoy your day knowing the moments that matter are being captured.</p><div class="hero-actions"><a class="btn" href="#booking">Start your booking</a><a class="btn outline" href="#discover">Discover creatives</a></div><div class="hero-note"><span></span>For celebrations, everyday moments and everything in between.</div></div><div class="visual" aria-label="ZOVA creative marketplace"><div class="visual-card"><small>Creative moments, beautifully captured</small><div class="big">Live it.<br>We'll get it.</div><div class="visual-pill">Photography · Video · Editing</div></div></div></div></section>
+<section id="services"><div class="wrap"><div class="services-intro"><div class="section-head"><div class="eyebrow">What we do</div><h2>Every moment has a story.</h2><p>From spontaneous moments to special occasions, find the coverage that feels right for you.</p></div><a class="text-link" href="#booking">Explore your options →</a></div><div class="cards">
 <article class="service"><div class="service-icon">◉</div><h3>Mobile photography</h3><p>Thoughtful, candid photos that help you remember the people, details and atmosphere.</p></article>
 <article class="service"><div class="service-icon">▶</div><h3>Mobile videography</h3><p>Beautiful video coverage, from the little in-between moments to the highlights of your event.</p></article>
 <article class="service"><div class="service-icon">✦</div><h3>Personal content creator</h3><p>A dedicated content person following your plans so you can stay present and enjoy yourself.</p></article>
@@ -47,6 +65,8 @@ footer{background:#21102f;color:#fff;padding:38px 0}.foot{display:flex;justify-c
 <article class="service"><div class="service-icon">✂</div><h3>Video editing</h3><p>Have footage already? Send your own clips for editing, or request editing of footage captured by ZOVA.</p></article>
 <article class="service"><div class="service-icon">♡</div><h3>Event and lifestyle coverage</h3><p>Birthdays, weddings, graduations, beach days, yacht parties, dinners, outings and more.</p></article>
 </div></div></section>
+<section class="discover" id="discover"><div class="wrap"><div class="discover-heading"><div class="section-head"><div class="eyebrow">Meet your creatives</div><h2>Find the right creative for your moment.</h2><p>Discover creatives approved by ZOVA, then choose who you would like to work with in your booking.</p></div></div><div class="creative-grid" id="creativeDirectory" aria-live="polite"><p class="creative-status">Loading approved creatives…</p></div><p class="discover-foot">A creative looking to join? <a class="text-link" href="/creative.html">Create your account →</a></p></div></section>
+<section id="how-it-works"><div class="wrap"><div class="section-head"><div class="eyebrow">Simple from the start</div><h2>A little planning. A lot of memories.</h2><p>Tell us what you need, choose your creative and let ZOVA help bring it together.</p></div><div class="steps"><article class="step"><span class="step-number">01</span><h3>Tell us your plans</h3><p>Choose your service, share the details and select an available creative.</p></article><article class="step"><span class="step-number">02</span><h3>Confirm your booking</h3><p>Once ZOVA approves your request, pay the full amount securely to confirm.</p></article><article class="step"><span class="step-number">03</span><h3>Enjoy the moment</h3><p>Your creative captures or edits your content. Review your delivery when it’s ready.</p></article></div></div></section>
 <section class="soft" id="about"><div class="wrap split"><div><div class="eyebrow">The ZOVA experience</div><div class="section-head"><h2>Put your phone down. Be part of the moment.</h2><p>No more asking strangers to take your pictures. No more spending your celebration checking angles or worrying about whether the memories are being captured.</p></div><p style="color:var(--muted)">Our team brings the right mix of phones and cameras for your requested service. We capture photos and videos, and provide video editing for both ZOVA-recorded footage and footage supplied by customers. Photo editing is not currently offered.</p></div><div class="feature-panel"><h3>Made for the moments you don't want to miss.</h3><div class="check"><b>✓</b><span>Personal mobile photography and videography</span></div><div class="check"><b>✓</b><span>Flexible booking duration</span></div><div class="check"><b>✓</b><span>Video editing for your footage or ours</span></div><div class="check"><b>✓</b><span>Available across Lagos State</span></div></div></div></section>
 <section><div class="wrap split"><div><div class="eyebrow">Simple and transparent</div><div class="section-head"><h2>One less thing to think about.</h2><p>Choose your service, who should be captured and how long you need us. The calculator updates your estimate automatically.</p></div><p style="color:var(--muted)">Transportation within Lagos is included in your total. Your request is reviewed by ZOVA and is not confirmed until approved and full payment is verified.</p></div><div class="notice"><strong>Booking and payment</strong><p>After approval, the full booking amount is due within 24 hours.</p><strong>Cancellation policy</strong><p>Request cancellations by email at least 48 hours before the event. Any eligible refund is returned to the original payment account.</p><strong>Content delivery</strong><p>Edited video content and captured photos are delivered within 48 hours.</p><strong>Availability</strong><p>Submit requests at any time. Events may begin at any hour, including overnight.</p></div></div></section>
 <section class="soft" id="booking"><div class="wrap"><div class="section-head"><div class="eyebrow">Let's make it happen</div><h2>Tell us what you're planning.</h2><p>Send a request any time. It is not confirmed until ZOVA approves it and full payment is verified.</p></div><div class="booking"><aside class="booking-aside"><h3>Your moments deserve to be remembered beautifully.</h3><p>From an intimate dinner to a beach or yacht party, tell us what you have in mind and we'll help you plan the coverage.</p><p><strong>Bookings</strong><br>Events can start any time, including overnight</p><p><strong>Service area</strong><br>Lagos State, Nigeria</p><a class="email" href="mailto:thezovaedits@gmail.com">thezovaedits@gmail.com</a><a class="email" href="https://wa.me/2348123555812">WhatsApp: +234 812 355 5812</a></aside>
@@ -94,10 +114,24 @@ footer{background:#21102f;color:#fff;padding:38px 0}.foot{display:flex;justify-c
 <article><h3>How do I secure my booking?</h3><p>ZOVA must approve your request. Pay the full booking amount within 24 hours of approval.</p></article>
 <article><h3>What is the cancellation policy?</h3><p>Request cancellations by email at least 48 hours before the booking. Any eligible refund is returned to the original payment account.</p></article>
 </div></div></section>
+<section class="founder" id="founder"><div class="wrap founder-grid"><div class="founder-photo" aria-label="Founder photograph to be added"><span>Founder photograph coming soon</span></div><div class="founder-copy"><div class="eyebrow">The story behind ZOVA</div><h2>Meet the Founder</h2><p>Behind ZOVA is a founder passionate about creativity, innovation and making memorable experiences more accessible.</p><p>With a vision to bridge the gap between customers and talented creatives, [Founder Name] established ZOVA to create a more convenient, reliable and professional way for people to access photography, videography and content creation services.</p><p>Through determination, creativity and a commitment to building something meaningful, the vision behind ZOVA continues to grow.</p><p class="founder-name">[Founder Name]</p><p class="founder-title">Founder, ZOVA</p><div class="founder-achievements"><h3>Milestones &amp; achievements</h3><p>Verified milestones and achievements will be shared here.</p></div></div></div></section>
 </main>
-<footer><div class="wrap foot"><div><a class="logo" href="#home" aria-label="ZOVA home"><span class="logo-mark">ZOVA</span></a><p>Be present. We'll capture the memories.</p></div><div><p>Bookings and enquiries</p><a href="mailto:thezovaedits@gmail.com">thezovaedits@gmail.com</a><p><a href="https://wa.me/2348123555812">WhatsApp: +234 812 355 5812</a></p><p><a href="/track.html">Track a booking</a></p><p><a href="/creative.html">Creative accounts</a></p></div><div><p>© <span id="year"></span> ZOVA. All moments reserved.</p><p>Lagos State, Nigeria · Available 24 hours daily</p></div></div></footer>
+<footer><div class="wrap"><div class="foot"><div><a class="logo" href="#home" aria-label="ZOVA home"><span class="logo-mark">ZOVA</span></a><p>Connecting people and creatives for moments worth keeping.</p><p>Lagos State, Nigeria</p></div><div><h3>Explore</h3><a href="#services">Services</a><a href="#discover">Discover creatives</a><a href="#how-it-works">How it works</a><a href="#booking">Make a booking</a><a href="/creative.html">Join as a creative</a></div><div><h3>Here to help</h3><a href="/track.html">Track a booking</a><a href="mailto:thezovaedits@gmail.com">thezovaedits@gmail.com</a><a href="https://wa.me/2348123555812">WhatsApp support</a><a href="mailto:thezovaedits@gmail.com?subject=ZOVA%20terms%20and%20conditions">Request terms and conditions</a><a href="mailto:thezovaedits@gmail.com?subject=ZOVA%20privacy%20policy">Request privacy policy</a></div></div><div class="footer-bottom"><span>© <span id="year"></span> ZOVA. All moments reserved.</span><span>Made for moments that matter.</span></div></div></footer>
 <script>
 document.getElementById("year").textContent = new Date().getFullYear();
+const menuToggle = document.getElementById("menuToggle");
+const primaryNav = document.getElementById("primaryNav");
+menuToggle.addEventListener("click", () => {
+  const open = menuToggle.getAttribute("aria-expanded") !== "true";
+  menuToggle.setAttribute("aria-expanded", String(open));
+  primaryNav.classList.toggle("open", open);
+});
+primaryNav.addEventListener("click", (event) => {
+  if (event.target.closest("a")) {
+    menuToggle.setAttribute("aria-expanded", "false");
+    primaryNav.classList.remove("open");
+  }
+});
 const form = document.getElementById("bookingForm");
 const estimate = document.getElementById("priceEstimate");
 const submitButton = document.getElementById("submitBooking");
@@ -105,6 +139,36 @@ const resultBox = document.getElementById("bookingResult");
 let estimateVersion = 0;
 let estimateTimer = null;
 let creatives = [];
+
+function renderDirectory() {
+  const directory = document.getElementById("creativeDirectory");
+  directory.replaceChildren();
+  if (!creatives.length) {
+    const empty = document.createElement("p");
+    empty.className = "creative-status";
+    empty.textContent = "No approved creatives to show yet. Check back soon.";
+    directory.append(empty);
+    return;
+  }
+  for (const creative of creatives) {
+    const card = document.createElement("article");
+    card.className = "creative-card";
+    const avatar = document.createElement("div");
+    avatar.className = "creative-avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.textContent = creative.display_name.trim().charAt(0).toUpperCase();
+    const title = document.createElement("h3");
+    title.textContent = creative.display_name;
+    const services = document.createElement("p");
+    const labels = { photography: "Photography", videography: "Videography", editing: "Video editing", content_creation: "Content creation" };
+    services.textContent = creative.services.map((service) => labels[service] || service).join(" · ");
+    const link = document.createElement("a");
+    link.href = "#booking";
+    link.textContent = "View booking options →";
+    card.append(avatar, title, services, link);
+    directory.append(card);
+  }
+}
 
 function renderCreatives() {
   const select = document.getElementById("creative");
@@ -125,8 +189,10 @@ fetch("/api/creatives").then(async (response) => {
   if (!response.ok) throw new Error("Could not load creatives. Please refresh the page.");
   creatives = (await response.json()).creatives;
   renderCreatives();
+  renderDirectory();
 }).catch((error) => {
   document.getElementById("creativeHelp").textContent = error.message;
+  document.getElementById("creativeDirectory").textContent = error.message;
 });
 
 const money = (value) => new Intl.NumberFormat("en-NG", {

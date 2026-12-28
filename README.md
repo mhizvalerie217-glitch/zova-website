@@ -32,6 +32,16 @@ server verification, signed webhooks and eligible cancellation refunds.
 Administrative API routes share one Vercel function via rewrites in
 `vercel.json`; their individual handlers are in `handlers/`.
 
+## Homepage content
+
+The founder name, biography and achievements in `index.html` are placeholders.
+Replace the contents of `.founder-photo` with an approved image, for example
+`<img src="/assets/founder.jpg" alt="Portrait of the founder of ZOVA">`,
+and place the optimized image at that path. Replace `[Founder Name]` and the
+achievements placeholder with verified details. Add approved Lagos photography,
+actual social accounts, published terms and a privacy policy when supplied;
+the homepage currently links to email requests rather than invented policies.
+
 ## Booking and price rules
 
 - Standard photography: ₦8,000 per hour for the first person and ₦6,000 per
