@@ -35,7 +35,7 @@ Administrative API routes share one Vercel function via rewrites in
 ## Homepage content
 
 The ZOVA logo is stored at `assets/zova-logo.jpg`. The welcome image at
-`assets/welcome-editorial.png` is an AI-generated illustration, not ZOVA
+`assets/welcome-editorial.jpg` is an AI-generated illustration, not ZOVA
 portfolio photography. Add approved Lagos photography, actual social accounts, published
 terms and a privacy policy when supplied; the homepage currently links to email
 requests rather than invented policies.
