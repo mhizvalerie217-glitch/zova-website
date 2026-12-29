@@ -5,12 +5,21 @@ const { env, errorResponse, json, method, safeEqualHex, supabase } = require("..
 const { recordVerifiedPayment } = require("../lib/payments");
 const { notifyEmail, notifyWhatsApp } = require("../lib/notifications");
 
+// Vercel reads the body before the handler runs and replays it only through
+// "data"/"end" events, so async iteration over `req` would see an empty body.
+function readRawBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+
 module.exports = async function handler(req, res) {
   if (method(req, res, ["POST"])) return;
   try {
-    const chunks = [];
-    for await (const chunk of req) chunks.push(Buffer.from(chunk));
-    const raw = Buffer.concat(chunks).toString("utf8");
+    const raw = await readRawBody(req);
     const expected = crypto.createHmac("sha512", env("PAYSTACK_SECRET_KEY")).update(raw).digest("hex");
     const actual = String(req.headers["x-paystack-signature"] || "");
     if (!safeEqualHex(expected, actual)) return json(res, 401, { error: "Invalid webhook signature." });
