@@ -85,9 +85,19 @@ payment attempt is pending and after a payment has been received.
 2. Apply the remaining migrations in order:
    `202612280001_creative_profiles.sql`,
    `202612280002_full_payment.sql`, and
-   `202612280003_delivery_disputes_payouts.sql`.
-   The last migration creates the private evidence bucket and restricted
-   workflow/payout tables. APIs use the service-role key server-side only.
+   `202612280003_delivery_disputes_payouts.sql`,
+   `202612290001_optional_creative.sql`, and
+   `202612290002_creative_profile_photos.sql`.
+   The delivery migration creates the private evidence bucket and restricted
+   workflow/payout tables. The profile photo migration creates a public photo
+   bucket: approved creatives can upload a photo, and its URL is public even
+   if the profile is subsequently suspended. APIs use the service-role key
+   server-side only.
+
+The directory shows a "Verified · ZOVA approved" badge for approved creatives; it
+indicates ZOVA approval, not independent identity verification. Creatives can
+add a profile picture after approval. Images are resized in the browser and
+uploaded as JPEGs.
 3. Create the main admin Auth account for `thezovaedits@gmail.com`. Admin sign
    in uses that Supabase account's email and password. The dashboard can invite
    and deactivate additional administrators.

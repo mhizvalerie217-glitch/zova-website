@@ -4,6 +4,12 @@ const { assertSameOrigin, clearCookie, cookie, env, errorResponse, json, method,
 const { notifyEmail } = require("../lib/notifications");
 
 const services = new Set(["photography", "videography", "editing", "content_creation"]);
+const maxPhotoBytes = 1024 * 1024;
+
+function photoUrl(path, updatedAt) {
+  if (!path) return null;
+  return `${env("SUPABASE_URL").replace(/\/$/, "")}/storage/v1/object/public/zova-profile-photos/${encodeURIComponent(path)}?v=${encodeURIComponent(updatedAt || "")}`;
+}
 
 async function identity(req) {
   const token = parseCookies(req).zova_creative_access;
@@ -21,15 +27,18 @@ module.exports = async function handler(req, res) {
   if (method(req, res, ["GET", "POST", "DELETE"])) return;
   try {
     if (req.method === "GET" && req.query?.mine !== "1") {
-      const result = await supabase("/rest/v1/creative_profiles?select=user_id,display_name,services&status=eq.approved&order=display_name.asc");
-      return json(res, 200, { creatives: result.data || [] });
+      const result = await supabase("/rest/v1/creative_profiles?select=user_id,display_name,services,photo_path,photo_updated_at&status=eq.approved&order=display_name.asc");
+      return json(res, 200, { creatives: (result.data || []).map(({ photo_path, photo_updated_at, ...profile }) => ({
+        ...profile, photo_url: photoUrl(photo_path, photo_updated_at),
+      })) });
     }
     if (req.method === "GET") {
       const user = await identity(req);
-      const result = await supabase(`/rest/v1/creative_profiles?select=display_name,services,status,payout_bank_name,payout_account_last4,pending_paystack_recipient_code&user_id=eq.${encodeURIComponent(user.id)}&limit=1`);
+      const result = await supabase(`/rest/v1/creative_profiles?select=display_name,services,status,photo_path,photo_updated_at,payout_bank_name,payout_account_last4,paystack_recipient_code,pending_paystack_recipient_code&user_id=eq.${encodeURIComponent(user.id)}&limit=1`);
       const profile = result.data?.[0];
       return json(res, 200, { email: user.email, profile: profile ? {
         display_name: profile.display_name, services: profile.services, status: profile.status,
+        photo_url: photoUrl(profile.photo_path, profile.photo_updated_at),
         payout_bank_name: profile.payout_bank_name, payout_account_last4: profile.payout_account_last4,
         has_payout_account: Boolean(profile.paystack_recipient_code),
         pending_paystack_recipient: Boolean(profile.pending_paystack_recipient_code),
@@ -77,6 +86,39 @@ module.exports = async function handler(req, res) {
         body: JSON.stringify({ user_id: user.id, display_name: name, services: selected }),
       });
       return json(res, 201, { message: "Your profile is pending administrator review." });
+    }
+    if (body.action === "profile_photo") {
+      const user = await identity(req);
+      const profile = await supabase(`/rest/v1/creative_profiles?select=status&user_id=eq.${encodeURIComponent(user.id)}&limit=1`);
+      if (profile.data?.[0]?.status !== "approved") return json(res, 403, { error: "Only an approved creative can add a profile picture." });
+      const encoded = body.image;
+      if (typeof encoded !== "string" || encoded.length > Math.ceil(maxPhotoBytes / 3) * 4
+        || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
+        return json(res, 400, { error: "Choose a JPEG image smaller than 1 MB." });
+      }
+      const image = Buffer.from(encoded, "base64");
+      if (image.length < 4 || image.length > maxPhotoBytes || image[0] !== 0xff || image[1] !== 0xd8 || image[2] !== 0xff) {
+        return json(res, 400, { error: "Choose a valid JPEG image smaller than 1 MB." });
+      }
+      const path = `${user.id}.jpg`;
+      const response = await fetch(`${env("SUPABASE_URL").replace(/\/$/, "")}/storage/v1/object/zova-profile-photos/${encodeURIComponent(path)}`, {
+        method: "POST",
+        headers: {
+          apikey: env("SUPABASE_SERVICE_ROLE_KEY"),
+          Authorization: `Bearer ${env("SUPABASE_SERVICE_ROLE_KEY")}`,
+          "Content-Type": "image/jpeg",
+          "x-upsert": "true",
+        },
+        body: image,
+      });
+      if (!response.ok) throw Object.assign(new Error("Could not save your profile picture. Please try again."), { status: 502 });
+      const updatedAt = new Date().toISOString();
+      await supabase(`/rest/v1/creative_profiles?user_id=eq.${encodeURIComponent(user.id)}&status=eq.approved`, {
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ photo_path: path, photo_updated_at: updatedAt }),
+      });
+      return json(res, 200, { message: "Your profile picture has been updated." });
     }
     if (body.action === "payout_account") {
       const user = await identity(req);

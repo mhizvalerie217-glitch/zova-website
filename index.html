@@ -43,7 +43,7 @@ section{padding:96px 0}section::before{display:none}.eyebrow{font-size:.72rem;le
 .visual{min-height:450px;background:linear-gradient(150deg,#352044,#6f4a8f 60%,#c4aed1);box-shadow:none;border-radius:28px}.visual:before{width:64%;height:86%;left:18%;top:7%;border-color:#ffffff42}.visual:after{width:38%;height:53%;right:-4%;bottom:3%;border-color:#ffffff35}.visual-card{left:8%;right:8%;top:8%;bottom:8%;padding:28px;background:#2412381a}.visual-card .big{font-size:clamp(2.5rem,4vw,3.8rem)}.visual-card small{font-size:.68rem}.visual-pill{font-size:.75rem}
 .services-intro{display:flex;justify-content:space-between;align-items:end;gap:24px}.services-intro .section-head{margin-bottom:34px}.text-link{color:#6332a6;font-weight:700;font-size:.9rem}.services-intro>.text-link{margin-bottom:40px}
 .cards{gap:14px}.service{border-radius:18px;padding:24px;min-height:190px}.service:hover{transform:translateY(-2px);box-shadow:0 12px 28px #32144f0d}.service-icon{width:40px;height:40px;border-radius:12px;font-size:1rem}.service h3{font-size:1rem}
-.discover{background:#efe5f6}.discover-heading{display:flex;justify-content:space-between;gap:24px;align-items:end}.discover-heading .section-head{margin-bottom:30px}.creative-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.creative-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;min-width:0}.creative-avatar{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#eee7f7;color:#6332a6;font:600 1.15rem Georgia,serif}.creative-card h3{margin:18px 0 5px;font-size:1.05rem;overflow-wrap:anywhere}.creative-card p{color:var(--muted);font-size:.88rem;margin:0 0 14px}.creative-card a{font-size:.86rem;font-weight:700;color:#6332a6}.creative-status{color:var(--muted);font-size:.9rem}.discover-foot{margin:24px 0 0;color:var(--muted);font-size:.9rem}
+.discover{background:#efe5f6}.discover-heading{display:flex;justify-content:space-between;gap:24px;align-items:end}.discover-heading .section-head{margin-bottom:30px}.creative-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.creative-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;min-width:0}.creative-avatar{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#eee7f7;color:#6332a6;font:600 1.15rem Georgia,serif;overflow:hidden}.creative-avatar img{width:100%;height:100%;object-fit:cover}.creative-verified{display:inline-block;color:#4f258c;background:#f0e9fb;border-radius:999px;padding:3px 9px;font-size:.75rem;font-weight:700}.creative-card h3{margin:18px 0 5px;font-size:1.05rem;overflow-wrap:anywhere}.creative-card p{color:var(--muted);font-size:.88rem;margin:0 0 14px}.creative-card a{font-size:.86rem;font-weight:700;color:#6332a6}.creative-status{color:var(--muted);font-size:.9rem}.discover-foot{margin:24px 0 0;color:var(--muted);font-size:.9rem}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}.step{border-top:1px solid #dcd0e5;padding-top:22px}.step-number{font:500 1.6rem Georgia,serif;color:#9e7abf}.step h3{font-size:1.05rem;margin:12px 0 8px}.step p{color:var(--muted);margin:0;font-size:.92rem}
 .booking-aside{background:#2d1b40}.faq article{background:#fff}
 .field input[type="checkbox"],.field input[type="radio"]{width:auto;padding:0}
@@ -208,15 +208,27 @@ function renderDirectory() {
     avatar.className = "creative-avatar";
     avatar.setAttribute("aria-hidden", "true");
     avatar.textContent = creative.display_name.trim().charAt(0).toUpperCase();
+    if (creative.photo_url) {
+      const photo = document.createElement("img");
+      photo.alt = "";
+      photo.loading = "lazy";
+      photo.addEventListener("error", () => { avatar.textContent = creative.display_name.trim().charAt(0).toUpperCase(); });
+      photo.src = creative.photo_url;
+      avatar.replaceChildren(photo);
+    }
     const title = document.createElement("h3");
     title.textContent = creative.display_name;
+    const badge = document.createElement("span");
+    badge.className = "creative-verified";
+    badge.textContent = "✓ Verified · ZOVA approved";
+    badge.title = "Approved by ZOVA";
     const services = document.createElement("p");
     const labels = { photography: "Photography", videography: "Videography", editing: "Video editing", content_creation: "Content creation" };
     services.textContent = creative.services.map((service) => labels[service] || service).join(" · ");
     const link = document.createElement("a");
     link.href = "#booking";
     link.textContent = "View booking options →";
-    card.append(avatar, title, services, link);
+    card.append(avatar, title, badge, services, link);
     directory.append(card);
   }
 }
