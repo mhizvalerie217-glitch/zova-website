@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#5b2b91">
+<meta name="theme-color" content="#673AB7">
 <title>ZOVA — Be present. We'll capture the memories.</title>
 <script>
 const authFragment = new URLSearchParams(location.hash.slice(1));
@@ -55,31 +55,40 @@ footer{background:#241632;padding:58px 0 22px}.foot{display:grid;grid-template-c
 .zovaSite.hidden,.entryGate.hidden{display:none!important}
 body{background:#f0e7f7}.zovaSite{background:#f0e7f7}
 body.entry-open{overflow:hidden}
-.entryGate{position:fixed;inset:0;z-index:1000;background:radial-gradient(ellipse at 50% 12%,#7950a1 0,transparent 55%),linear-gradient(145deg,#32164f,#5b2b91 58%,#462269);display:grid;place-items:center;padding:24px}
-.entryInner{width:min(720px,100%);min-height:min(720px,calc(100vh - 48px));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.entryImage{width:min(520px,78vw);max-height:58vh;object-fit:contain}
-.entryPrompt{margin:20px 0 18px;font:500 clamp(1.55rem,4vw,2.4rem)/1.15 Georgia,serif;color:#fff}
-.entryActions{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(520px,100%)}
-.entryActions a{min-height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;border:1px solid #ffffff80}
-.entryActions .creativeEntry{background:#fff;color:#2e1a3e}.entryActions .clientEntry{background:#c8a96b;color:#26163b;border-color:#c8a96b}
-@media(max-width:460px){.entryGate{padding:12px}.entryInner{min-height:calc(100vh - 24px)}.entryImage{width:min(440px,92vw);max-height:50vh}.entryActions{grid-template-columns:1fr}.entryPrompt{margin:14px 0}}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/brand.css">
+<script src="/assets/brand.js" defer></script>
 </head>
 <body>
 <section class="entryGate" id="entryGate" aria-label="Choose how to enter ZOVA">
   <div class="entryInner">
-    <img class="entryImage" src="/assets/zova-logo.jpg" alt="ZOVA — Your Personal Media">
-    <p class="entryPrompt">How would you like to enter ZOVA?</p>
-    <div class="entryActions">
-      <a class="creativeEntry" href="/creative.html">I’m a creative</a>
-      <a class="clientEntry" href="#home" id="clientEntry">I’m looking to book</a>
+    <div class="entryTop"><span class="entryBrand">ZOVA<span aria-hidden="true">✦</span></span><span class="entryLocation">CREATIVE MARKETPLACE · LAGOS</span></div>
+    <div class="entryLayout">
+      <div class="entryCopy">
+        <p class="entryEyebrow"><span aria-hidden="true">✦</span> YOUR MOMENTS, YOUR PEOPLE</p>
+        <h1>Be present.<br><span>Let the moment live on.</span></h1>
+        <p class="entryIntro">Connecting people and creatives for moments worth keeping.</p>
+        <p class="entryPrompt">How would you like to enter ZOVA?</p>
+        <div class="entryActions">
+          <a class="clientEntry" href="#home" id="clientEntry"><span>I’m looking to book</span><span aria-hidden="true">↗</span></a>
+          <a class="creativeEntry" href="/creative.html"><span>I’m a creative</span><span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <figure class="entryArtwork">
+        <img class="entryPhoto" src="/assets/welcome-editorial.jpg" alt="AI-generated illustration of friends celebrating while a photographer captures the moment">
+        <figcaption class="entryArtworkLabel">AI-GENERATED ILLUSTRATION</figcaption>
+      </figure>
     </div>
+    <div class="entryBottom"><span>YOUR PERSONAL MEDIA</span><span>MADE FOR MOMENTS THAT MATTER ✦</span></div>
   </div>
 </section>
 <div class="zovaSite hidden" id="zovaSite">
 <header><div class="wrap nav"><a class="logo" href="#home" aria-label="ZOVA home"><span class="logo-mark">ZOVA</span></a><button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="primaryNav">Menu</button><nav class="navlinks" id="primaryNav" aria-label="Main navigation"><a href="#services">Services</a><a href="#discover">Discover</a><a href="#how-it-works">How it works</a><a href="/track.html">Track booking</a><a href="/creative.html">For creatives</a></nav><a class="btn" href="#booking">Book now</a></div></header>
 <main>
-<section class="hero" id="home"><div class="wrap hero-grid"><div><div class="eyebrow">Made for moments worth keeping · Lagos</div><h1>Be present.<br>Let the moment live on.</h1><p>Find creatives for photography, video and editing, and enjoy your day knowing the moments that matter are being captured.</p><div class="hero-actions"><a class="btn" href="#booking">Start your booking</a><a class="btn outline" href="#discover">Discover creatives</a></div><div class="hero-note"><span></span>For celebrations, everyday moments and everything in between.</div></div><div class="visual" aria-label="ZOVA creative marketplace"><div class="visual-card"><small>Creative moments, beautifully captured</small><div class="big">Live it.<br>We'll get it.</div><div class="visual-pill">Photography · Video · Editing</div></div></div></div></section>
+<section class="hero" id="home"><div class="wrap hero-grid"><div><div class="eyebrow">Made for moments worth keeping · Lagos</div><h1>Be present.<br>Let the moment live on.</h1><p>Find creatives for photography, video and editing, and enjoy your day knowing the moments that matter are being captured.</p><div class="hero-actions"><a class="btn" href="#booking">Start your booking</a><a class="btn outline" href="#discover">Discover creatives</a></div><div class="hero-note"><span></span>For celebrations, everyday moments and everything in between.</div></div><div class="visual" aria-label="Photography, videography, video editing and content creation"><div class="visual-frame visual-photography"><span class="frame-number">01</span><span class="frame-icon" aria-hidden="true">◉</span><span class="frame-label">Photography</span></div><div class="visual-frame visual-videography"><span class="frame-number">02</span><span class="frame-icon" aria-hidden="true">▶</span><span class="frame-label">Videography</span></div><div class="visual-frame visual-editing"><span class="frame-number">03</span><span class="frame-icon" aria-hidden="true">✂</span><span class="frame-label">Video editing</span></div><div class="visual-frame visual-content"><span class="frame-number">04</span><span class="frame-icon" aria-hidden="true">✦</span><span class="frame-label">Content creation</span></div></div></div></section>
 <section id="services"><div class="wrap"><div class="services-intro"><div class="section-head"><div class="eyebrow">What we do</div><h2>Every moment has a story.</h2><p>From spontaneous moments to special occasions, find the coverage that feels right for you.</p></div><a class="text-link" href="#booking">Explore your options →</a></div><div class="cards">
 <article class="service"><div class="service-icon">◉</div><h3>Mobile photography</h3><p>Thoughtful, candid photos that help you remember the people, details and atmosphere.</p></article>
 <article class="service"><div class="service-icon">▶</div><h3>Mobile videography</h3><p>Beautiful video coverage, from the little in-between moments to the highlights of your event.</p></article>
