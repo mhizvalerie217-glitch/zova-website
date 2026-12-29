@@ -1,8 +1,25 @@
 "use strict";
 
 const { calculatePrice, DEFAULT_PRICING } = require("../lib/pricing");
-const { audit, authenticateAdmin, env, errorResponse, json, method, rateLimit, supabase } = require("../lib/server");
-const { notifyEmail, notifyWhatsApp } = require("../lib/notifications");
+const { audit, authenticateAdmin, env, errorResponse, json, method, randomToken, rateLimit, supabase } = require("../lib/server");
+const { appUrl, notifyEmail, notifyWhatsApp } = require("../lib/notifications");
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char]);
+}
+
+async function createPaymentLink(bookingId) {
+  const { token, digest } = randomToken();
+  const link = `${appUrl("/track.html")}#token=${encodeURIComponent(token)}`;
+  await supabase("/rest/v1/booking_access_tokens", {
+    method: "POST",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({ booking_id: bookingId, token_hash: digest, expires_at: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString() }),
+  });
+  return link;
+}
 
 const transitions = {
   approve: { from: ["requested"], to: "approved", payment: "deposit_due" },
@@ -425,16 +442,32 @@ module.exports = async function handler(req, res) {
                 ? `Your booking ${booking.reference} is complete.`
                 : `Your booking ${booking.reference} is complete. The remaining 40% balance is due within 24 hours after the event.`
               : `There is an update to your ZOVA booking ${booking.reference}.`;
+    // Only token hashes are stored, so approval needs a fresh link rather than the original one.
+    let paymentLink;
+    if (action === "approve") {
+      try {
+        paymentLink = await createPaymentLink(booking.id);
+      } catch (error) {
+        console.error("Could not create the approval payment link:", error.message);
+      }
+    }
+    let emailText = customerMessage ? `${noteText}\n\nMessage from ZOVA: ${customerMessage}` : noteText;
+    let emailHtml;
+    if (paymentLink) {
+      const href = escapeHtml(paymentLink);
+      emailHtml = `<p>${escapeHtml(emailText).replace(escapeHtml(booking.reference), `<a href="${href}">${escapeHtml(booking.reference)}</a>`).replace(/\n/g, "<br>")}</p><p><a href="${href}">Pay for your booking</a></p><p>This link is private. Please do not share it.</p>`;
+      emailText += `\n\nPay here (private link, do not share): ${paymentLink}`;
+    }
     const notificationResults = action || customerMessage || changes || approvedPriceNaira !== undefined
       ? await Promise.all([
-          notifyEmail(booking.id, `booking_${action || "message"}`, booking.customer_email, `ZOVA booking update: ${booking.reference}`, customerMessage ? `${noteText}\n\nMessage from ZOVA: ${customerMessage}` : noteText),
+          notifyEmail(booking.id, `booking_${action || "message"}`, booking.customer_email, `ZOVA booking update: ${booking.reference}`, emailText, emailHtml),
           notifyWhatsApp(booking.id, `booking_${action || "message"}`, booking.whatsapp_opt_in ? booking.customer_phone : null,
             booking.payment_model === "full" && ["approve", "complete"].includes(action)
               ? process.env[`WHATSAPP_TEMPLATE_${action.toUpperCase()}_FULL_PAYMENT`]
               : process.env[`WHATSAPP_TEMPLATE_${String(action || "MESSAGE").toUpperCase()}`], [booking.reference, status]),
         ].map((promise) => promise.catch(() => ({ status: "failed" }))))
       : [];
-    json(res, 200, { bookingId: booking.id, status, refund: refundResult || undefined, notifications: notificationResults.map((item) => item.status) });
+    json(res, 200, { bookingId: booking.id, status, refund: refundResult || undefined, paymentLink, notifications: notificationResults.map((item) => item.status) });
   } catch (error) {
     errorResponse(res, error);
   }

@@ -550,8 +550,9 @@ function renderBooking(booking) {
     button.addEventListener("click", async () => {
       if (action === "cancel" && !confirm("Cancel this booking? Eligible refunds will be requested to the original payment source.")) return;
       try {
-        await api("/api/admin-bookings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingId: booking.id, action }) });
+        const result = await api("/api/admin-bookings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingId: booking.id, action }) });
         setMessage("listMessage", `Booking ${action} action completed.`, "success");
+        if (result.paymentLink) prompt(`Copy this payment link if you want to send it to ${booking.customer_name} yourself (e.g. on WhatsApp):`, result.paymentLink);
         loadBookings(true);
       } catch (error) { setMessage("listMessage", error.message, "error"); }
     });
