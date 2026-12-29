@@ -151,12 +151,13 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
 });
 document.getElementById("resetForm").addEventListener("submit", async (event) => {
   event.preventDefault();
+  const form = event.currentTarget;
   const password = document.getElementById("newPassword").value;
   if (password !== document.getElementById("confirmPassword").value) {
     setMessage("resetMessage", "Passwords do not match.", "error");
     return;
   }
-  const button = event.currentTarget.querySelector("button");
+  const button = form.querySelector("button");
   button.disabled = true;
   try {
     await api("/api/admin-auth", {
@@ -165,7 +166,7 @@ document.getElementById("resetForm").addEventListener("submit", async (event) =>
       body: JSON.stringify({ token: resetToken, password }),
     });
     resetToken = null;
-    event.currentTarget.reset();
+    form.reset();
     document.getElementById("resetPanel").classList.add("hidden");
     loginPanel.classList.remove("hidden");
     setMessage("loginMessage", "Password set. You can now sign in.", "success");
