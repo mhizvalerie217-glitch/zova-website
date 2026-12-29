@@ -49,6 +49,48 @@ test("profile application requires a verified creative session", async () => {
   } finally { global.fetch = previous; process.env = previousEnv; }
 });
 
+test("only approved creatives can upload a bounded JPEG to their own profile", async () => {
+  const previous = global.fetch;
+  const previousEnv = { ...process.env };
+  Object.assign(process.env, { SUPABASE_URL: "https://example.test", SUPABASE_SERVICE_ROLE_KEY: "service", SUPABASE_ANON_KEY: "anon", APP_URL: "https://zova.test" });
+  let status = "approved";
+  const writes = [];
+  global.fetch = async (target, options = {}) => {
+    const url = String(target);
+    if (url.includes("consume_rate_limit")) return new Response("true");
+    if (url.includes("/auth/v1/user")) return new Response(JSON.stringify({ id: "my-id", email_confirmed_at: "2026-01-01" }));
+    if (url.includes("creative_profiles?select=status")) return new Response(JSON.stringify([{ status }]));
+    writes.push({ url, options });
+    return new Response("{}");
+  };
+  const request = (image) => ({
+    method: "POST", headers: { origin: "https://zova.test", cookie: "zova_creative_access=token" },
+    body: { action: "profile_photo", image },
+  });
+  try {
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString("base64");
+    let res = response();
+    await creatives(request(jpeg), res);
+    assert.equal(res.statusCode, 200);
+    assert.match(writes[0].url, /zova-profile-photos\/my-id\.jpg$/);
+    assert.match(writes[1].url, /user_id=eq\.my-id&status=eq\.approved/);
+    assert.equal(JSON.parse(writes[1].options.body).photo_path, "my-id.jpg");
+    writes.length = 0;
+    status = "pending";
+    res = response();
+    await creatives(request(jpeg), res);
+    assert.equal(res.statusCode, 403);
+    assert.equal(writes.length, 0);
+    status = "approved";
+    for (const invalid of ["not-a-jpeg", Buffer.from("wrong").toString("base64"), "A".repeat(1400004)]) {
+      res = response();
+      await creatives(request(invalid), res);
+      assert.equal(res.statusCode, 400);
+      assert.equal(writes.length, 0);
+    }
+  } finally { global.fetch = previous; process.env = previousEnv; }
+});
+
 test("creative session cannot access administrator profile decisions", async () => {
   const previous = global.fetch;
   const previousEnv = { ...process.env };

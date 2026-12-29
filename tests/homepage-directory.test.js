@@ -15,6 +15,7 @@ function render(creatives) {
     append(...items) { this.children.push(...items); },
     replaceChildren(...items) { this.children = items; },
     setAttribute(name, value) { this.attributes[name] = value; },
+    addEventListener(type, handler) { this[type] = handler; },
   });
   const directory = createNode("div");
   vm.runInNewContext(`${directoryFunction}\nrenderDirectory();`, {
@@ -29,8 +30,18 @@ test("homepage directory shows approved creative information as text", () => {
   const card = directory.children[0];
   assert.equal(card.tag, "article");
   assert.equal(card.children[1].textContent, "<Test Creative>");
-  assert.equal(card.children[2].textContent, "Photography · Video editing");
-  assert.equal(card.children[3].href, "#booking");
+  assert.equal(card.children[2].textContent, "✓ Verified · ZOVA approved");
+  assert.equal(card.children[2].title, "Approved by ZOVA");
+  assert.equal(card.children[3].textContent, "Photography · Video editing");
+  assert.equal(card.children[4].href, "#booking");
+});
+
+test("directory displays an uploaded picture and falls back to the initial if it fails", () => {
+  const card = render([{ display_name: "Creative", services: ["editing"], photo_url: "https://example.test/photo" }]).children[0];
+  const avatar = card.children[0];
+  assert.equal(avatar.children[0].src, "https://example.test/photo");
+  avatar.children[0].error();
+  assert.equal(avatar.textContent, "C");
 });
 
 test("homepage directory explains when no approved creatives are available", () => {

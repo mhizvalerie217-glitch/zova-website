@@ -42,6 +42,13 @@ body{margin:0;background:#eee7f7;color:#21172b;font:16px/1.5 system-ui,sans-seri
     </fieldset>
     <button type="submit">Submit profile</button>
   </form>
+  <form id="photoForm" class="hidden">
+    <h2>Profile picture</h2>
+    <p>Your picture will be public, including if your profile is later suspended. Choose a JPEG, PNG or WebP image up to 10 MB.</p>
+    <img id="profilePhoto" class="hidden" alt="Your current profile picture" width="96" height="96" style="object-fit:cover;border-radius:20px">
+    <label>Choose a picture <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>
+    <button type="submit">Save picture</button>
+  </form>
   <button id="logout" type="button">Sign out</button>
 </section>
 <section class="panel hidden" id="jobsPanel">
@@ -74,8 +81,13 @@ async function loadAccount() {
     document.getElementById("jobsPanel").classList.toggle("hidden", result.profile?.status !== "approved");
     document.getElementById("payoutPanel").classList.toggle("hidden", result.profile?.status !== "approved");
     document.getElementById("profileForm").classList.toggle("hidden", Boolean(result.profile));
+    document.getElementById("photoForm").classList.toggle("hidden", result.profile?.status !== "approved");
+    const photo = document.getElementById("profilePhoto");
+    photo.classList.toggle("hidden", !result.profile?.photo_url);
+    if (result.profile?.photo_url) photo.src = result.profile.photo_url;
+    else photo.removeAttribute("src");
     document.getElementById("profileStatus").textContent = result.profile
-      ? `${result.profile.display_name} — ${result.profile.status}` : `Signed in as ${result.email}. Submit a profile to apply.`;
+      ? `${result.profile.display_name} — ${result.profile.status === "approved" ? "Verified by ZOVA (approved)" : result.profile.status}` : `Signed in as ${result.email}. Submit a profile to apply.`;
     document.getElementById("payoutStatus").textContent = result.profile?.pending_paystack_recipient
       ? `Account ${result.profile.payout_bank_name || ""} ending ${result.profile.payout_account_last4 || ""} is awaiting ZOVA approval.`
       : result.profile?.has_payout_account
@@ -181,6 +193,37 @@ document.getElementById("profileForm").addEventListener("submit", async (event) 
     showMessage(result.message);
     await loadAccount();
   } catch (error) { showMessage(error.message, true); }
+});
+document.getElementById("photoForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const file = form.elements.photo.files[0];
+  const button = form.querySelector('button[type="submit"]');
+  if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) {
+    showMessage("Choose a JPEG, PNG or WebP picture up to 10 MB.", true);
+    return;
+  }
+  button.disabled = true;
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("Could not read that picture. Please choose another."));
+      image.src = objectUrl;
+    });
+    const scale = Math.min(1, 800 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+    const encoded = canvas.toDataURL("image/jpeg", 0.8).split(",")[1];
+    const result = await api({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "profile_photo", image: encoded }) });
+    form.reset();
+    await loadAccount();
+    showMessage(result.message);
+  } catch (error) { showMessage(error.message, true); }
+  finally { URL.revokeObjectURL(objectUrl); button.disabled = false; }
 });
 document.getElementById("payoutForm").addEventListener("submit", async (event) => {
   event.preventDefault();

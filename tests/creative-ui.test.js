@@ -14,6 +14,7 @@ test("creative forms finish successfully after the browser clears currentTarget"
     if (!nodes.has(id)) nodes.set(id, {
       listeners: {}, textContent: "", className: "",
       classList: { add() {}, remove() {}, toggle() {} },
+      removeAttribute() {},
       addEventListener(type, handler) { this.listeners[type] = handler; },
       reset() { this.wasReset = true; },
     });
