@@ -21,7 +21,7 @@ module.exports = async function handler(req, res) {
       try {
         const payload = openPayload(job.payload);
         const result = job.channel === "email"
-          ? await sendEmail({ to: job.recipient, subject: payload.subject, text: payload.text })
+          ? await sendEmail({ to: job.recipient, subject: payload.subject, text: payload.text, html: payload.html })
           : await sendWhatsApp({ to: job.recipient, templateName: payload.templateName, parameters: payload.parameters || [] });
         await supabase(`/rest/v1/notification_jobs?id=eq.${job.id}`, {
           method: "PATCH",

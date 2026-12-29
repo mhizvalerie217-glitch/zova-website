@@ -14,6 +14,12 @@ function validEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char]);
+}
+
 module.exports = async function handler(req, res) {
   if (method(req, res, ["POST"])) return;
   try {
@@ -139,13 +145,14 @@ module.exports = async function handler(req, res) {
     if (!row) throw new Error("The booking request was not saved.");
 
     const trackingLink = `${appUrl("/track.html")}#token=${encodeURIComponent(token)}`;
-    const customerNotice = `We received your ZOVA request ${reference}. It is pending review and is not confirmed. Track it securely here: ${trackingLink}`;
+    const customerNotice = `We received your ZOVA request ${reference}. It is pending review and is not confirmed. Open your private booking link to track it and pay after ZOVA approves: ${trackingLink}`;
+    const customerNoticeHtml = `<p>We received your ZOVA request <a href="${escapeHtml(trackingLink)}">${escapeHtml(reference)}</a>. It is pending review and is not confirmed.</p><p>Open your private booking link to track it and pay after ZOVA approves. Please do not share this link.</p>`;
     const adminNotice = `New booking request ${reference} from ${name} (${email}, ${phone}). ${eventType}; ${start ? start.toISOString() : "video editing"}; ${calculated.serviceLabel}; ${calculated.coverageLabel}; ${calculated.hours || "—"} hour(s); estimated total ₦${calculated.total.toLocaleString("en-NG")}.`;
     const delivery = async (send) => {
       try { return await send(); } catch { return { status: "failed" }; }
     };
     const [customerEmail, adminEmail, adminWhatsApp] = await Promise.all([
-      delivery(() => notifyEmail(row.id, "booking_requested", email, `ZOVA received your request ${reference}`, customerNotice)),
+      delivery(() => notifyEmail(row.id, "booking_requested", email, `ZOVA received your request ${reference}`, customerNotice, customerNoticeHtml)),
       delivery(() => notifyEmail(row.id, "booking_requested_admin", env("ADMIN_EMAIL"), `New ZOVA request ${reference}`, adminNotice)),
       delivery(() => notifyWhatsApp(row.id, "booking_requested_admin", process.env.ZOVA_WHATSAPP_NUMBER || "+2348123555812",
         process.env.WHATSAPP_TEMPLATE_BOOKING_REQUESTED, [reference, name, eventType])),

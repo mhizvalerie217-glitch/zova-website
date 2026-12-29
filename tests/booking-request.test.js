@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const bookingHandler = require("../api/bookings");
 const { DEFAULT_PRICING } = require("../lib/pricing");
+const { openPayload } = require("../lib/notifications");
 
 function responseStub() {
   return {
@@ -20,10 +21,12 @@ test("booking without a creative is saved unassigned", async () => {
   Object.assign(process.env, {
     SUPABASE_URL: "https://supabase.example", SUPABASE_SERVICE_ROLE_KEY: "test-service-role",
     APP_URL: "https://zova.example", ADMIN_EMAIL: "admin@example.test",
+    RESEND_API_KEY: "test-key", ZOVA_FROM_EMAIL: "zova@example.test",
   });
-  delete process.env.RESEND_API_KEY;
   delete process.env.WHATSAPP_ACCESS_TOKEN;
   let savedRequest;
+  const emails = [];
+  const jobs = [];
   global.fetch = async (url, options = {}) => {
     const target = String(url);
     if (target.includes("consume_rate_limit")) return new Response("true");
@@ -32,7 +35,14 @@ test("booking without a creative is saved unassigned", async () => {
       savedRequest = JSON.parse(options.body);
       return new Response(JSON.stringify({ id: "booking-id" }));
     }
-    if (target.includes("notification_jobs")) return new Response(null, { status: 204 });
+    if (target.includes("notification_jobs")) {
+      if (options.method === "POST") jobs.push(JSON.parse(options.body));
+      return new Response(null, { status: 204 });
+    }
+    if (target === "https://api.resend.com/emails") {
+      emails.push(JSON.parse(options.body));
+      return new Response("{}");
+    }
     throw new Error(`Unexpected external request: ${target}`);
   };
   try {
@@ -46,6 +56,13 @@ test("booking without a creative is saved unassigned", async () => {
     }, res);
     assert.equal(res.statusCode, 201);
     assert.equal(savedRequest.p_booking.creative_id, null);
+    const body = JSON.parse(res.body);
+    const email = emails.find((item) => item.to[0] === "customer@example.com");
+    assert.ok(email.text.includes(body.trackingLink));
+    assert.ok(email.html.includes(`<a href="${body.trackingLink}">${body.reference}</a>`));
+    assert.match(email.html, /pay after ZOVA approves/);
+    const queued = jobs.find((item) => item.event === "booking_requested");
+    assert.equal(openPayload(queued.payload).html, email.html);
   } finally {
     global.fetch = oldFetch;
     process.env = oldEnv;
