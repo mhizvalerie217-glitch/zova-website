@@ -17,6 +17,8 @@ test("recovery form submits securely without first signing in", async () => {
       nodes.set(id, {
         value: "",
         textContent: "",
+        attributes: {},
+        setAttribute(name, value) { this.attributes[name] = value; },
         listeners: {},
         classList: {
           add: (name) => classes.add(name),
@@ -45,6 +47,13 @@ test("recovery form submits securely without first signing in", async () => {
     },
   };
   vm.runInNewContext(script, context);
+  node("showCreatives").listeners.click();
+  assert.equal(node("bookingView").classList.contains("hidden"), true);
+  assert.equal(node("creativeView").classList.contains("hidden"), false);
+  assert.equal(node("showCreatives").attributes["aria-pressed"], "true");
+  node("showBookings").listeners.click();
+  assert.equal(node("bookingView").classList.contains("hidden"), false);
+  assert.equal(node("creativeView").classList.contains("hidden"), true);
   const form = node("resetForm");
   assert.equal(typeof form.listeners.submit, "function");
   node("newPassword").value = "sample-password";
