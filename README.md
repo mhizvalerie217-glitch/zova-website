@@ -109,10 +109,10 @@ implemented. Creatives submit a Nigerian bank code and account number; Paystack
 resolves the account and registers a transfer recipient. ZOVA must approve the
 recipient before it can receive payouts.
 
-The new booking migration requires a selected approved creative. Coordinate
-the database and application rollout, and ensure approved creatives are
-available before accepting new requests. Never apply these migrations to
-production before a successful staging run.
+Choosing a creative is optional. A chosen creative must be approved and offer
+the selected services; otherwise the booking is saved unassigned and an admin
+assigns a creative from the dashboard. Apply
+`202612290001_optional_creative.sql` before (or with) deploying this behaviour.
 
 Customer tracking tokens are high-entropy, stored only as hashes, expire after
 one year and travel in URL fragments rather than server-visible query strings.

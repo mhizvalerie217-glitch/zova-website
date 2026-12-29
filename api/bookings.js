@@ -35,7 +35,8 @@ module.exports = async function handler(req, res) {
     const coverage = body.coveragePreference;
     const selectedCount = Number(body.coverageCount);
 
-    if (typeof body.creativeId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.creativeId)) {
+    const creativeId = body.creativeId || null;
+    if (creativeId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(creativeId)) {
       return json(res, 400, { error: "Select an available creative." });
     }
     if (!name || !validEmail(email) || !phone || !eventType) {
@@ -116,7 +117,7 @@ module.exports = async function handler(req, res) {
       price_transport_naira: calculated.transportation,
       price_snapshot: { ...calculated, total: calculated.total, rates: config.rates },
       pricing_version: config.version,
-      creative_id: body.creativeId,
+      creative_id: creativeId,
     };
     let saved;
     try {
@@ -129,7 +130,7 @@ module.exports = async function handler(req, res) {
         }),
       });
     } catch (error) {
-      if (error.providerCode === "P0001" && ["Creative is not available", "Creative does not offer the selected services"].includes(error.message)) {
+      if (creativeId && error.providerCode === "P0001" && ["Creative is not available", "Creative does not offer the selected services"].includes(error.message)) {
         throw Object.assign(new Error("This creative is no longer available for the selected services. Please choose another."), { status: 409 });
       }
       throw error;
