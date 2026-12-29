@@ -281,7 +281,7 @@ module.exports = async function handler(req, res) {
       const from = params.get("from");
       const to = params.get("to");
       const page = Math.max(0, Number(params.get("page") || 0));
-      const filters = ["select=*,creative:creative_profiles(display_name)", `order=created_at.desc`, `limit=50`, `offset=${page * 50}`];
+      const filters = ["select=*,creative:creative_profiles(display_name)", `order=created_at.desc,id.desc`, `limit=50`, `offset=${page * 50}`];
       if (status) filters.push(`status=eq.${encodeURIComponent(status)}`);
       if (from) filters.push(`event_start=gte.${encodeURIComponent(from)}`);
       if (to) filters.push(`event_start=lte.${encodeURIComponent(to)}`);

@@ -37,9 +37,15 @@
     </form>
   </section>
   <div id="dashboard" class="hidden">
+    <nav class="controls" aria-label="Dashboard sections">
+      <button id="showBookings" class="btn" type="button" aria-controls="bookingView" aria-pressed="true">Client bookings</button>
+      <button id="showCreatives" class="btn secondary" type="button" aria-controls="creativeView" aria-pressed="false">Creative approvals</button>
+    </nav>
+    <div id="bookingView">
     <section class="grid" id="summary"></section>
     <section class="panel">
       <h2>Booking requests</h2>
+      <p class="muted">Newest requests appear first.</p>
       <form class="filters" id="filters">
         <input id="search" placeholder="Search customer or booking reference" aria-label="Search">
         <select id="statusFilter" aria-label="Filter by status"><option value="">All statuses</option><option>requested</option><option>approved</option><option>awaiting_payment</option><option>awaiting_deposit</option><option>confirmed</option><option>awaiting_customer_confirmation</option><option>under_admin_review</option><option>disputed</option><option>completed</option><option>payout_eligible</option><option>payout_released</option><option>declined</option><option>cancelled</option><option>refunded</option></select>
@@ -51,7 +57,8 @@
       <div id="bookings"></div>
       <button id="loadMore" class="btn secondary hidden" type="button">Load more</button>
     </section>
-    <section class="panel"><h2>Creative profiles</h2><p class="muted">Review profiles and verify payout destinations before release.</p><p id="creativeMessage" class="msg" aria-live="polite"></p><div id="creativeList"></div></section>
+    </div>
+    <section id="creativeView" class="panel hidden"><h2>Creative approvals</h2><p class="muted">Review creative applications and verify payout destinations before release.</p><p id="creativeMessage" class="msg" aria-live="polite"></p><div id="creativeList"></div></section>
     <section class="panel"><h2>Customer complaints &amp; refunds</h2><p class="muted">Review customer and creative evidence. Decisions are recorded; Paystack refunds are reconciled via webhook.</p><p id="complaintMessage" class="msg" aria-live="polite"></p><div id="complaintList"></div></section>
     <section class="panel"><h2>Creative payouts</h2><p class="muted">Payouts are only sent by the server after receipt confirmation or an admin decision. Transfers remain disabled until PAYOUTS_ENABLED is deliberately enabled.</p><p id="payoutMessage" class="msg" aria-live="polite"></p><div id="payoutList"></div></section>
     <section class="panel"><h2>Notification delivery</h2><p class="muted">Failed and not-yet-configured email or WhatsApp messages are listed here and retried by the scheduled job.</p><div id="notifications"></div></section>
@@ -72,6 +79,17 @@ const loginPanel = document.getElementById("loginPanel");
 const dashboard = document.getElementById("dashboard");
 const adminIdentity = document.getElementById("adminIdentity");
 const bookingsNode = document.getElementById("bookings");
+function showDashboardSection(section) {
+  const isBookings = section === "bookings";
+  document.getElementById("bookingView").classList.toggle("hidden", !isBookings);
+  document.getElementById("creativeView").classList.toggle("hidden", isBookings);
+  document.getElementById("showBookings").setAttribute("aria-pressed", String(isBookings));
+  document.getElementById("showCreatives").setAttribute("aria-pressed", String(!isBookings));
+  document.getElementById("showBookings").classList.toggle("secondary", !isBookings);
+  document.getElementById("showCreatives").classList.toggle("secondary", isBookings);
+}
+document.getElementById("showBookings").addEventListener("click", () => showDashboardSection("bookings"));
+document.getElementById("showCreatives").addEventListener("click", () => showDashboardSection("creatives"));
 const authFragment = new URLSearchParams(location.hash.slice(1));
 let resetToken = ["recovery", "invite"].includes(authFragment.get("type")) ? authFragment.get("access_token") : null;
 if (resetToken) {
@@ -252,6 +270,7 @@ function renderBooking(booking) {
   const total = el("strong", money(booking.price_total_naira));
   heading.append(title, total);
   card.append(heading);
+  if (booking.created_at) card.append(el("p", `Received ${new Date(booking.created_at).toLocaleString("en-NG")}`, "muted"));
   if (booking.payment_status === "paid") {
     const preview = el("div", undefined, "pay-row");
     const title = el("h4", "Partial refund allocation preview");
