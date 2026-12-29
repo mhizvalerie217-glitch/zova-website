@@ -39,6 +39,12 @@ the entry gate. Add approved Lagos photography, actual social accounts, publishe
 terms and a privacy policy when supplied; the homepage currently links to email
 requests rather than invented policies.
 
+The shared brand tokens and styles for the homepage, creative account, tracker
+and admin dashboard live in `assets/brand.css`. Space Grotesk and DM Sans load
+from Google Fonts with system fallbacks. The editorial hero uses graphic frames
+until approved portfolio photography is supplied. Founder and testimonial
+content should only be added when verified material is available.
+
 ## Booking and price rules
 
 - Standard photography: ₦8,000 per hour for the first person and ₦6,000 per

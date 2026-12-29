@@ -14,10 +14,14 @@ test("homepage uses a client/creative entry gate and has no founder section", ()
   assert.doesNotMatch(html, /id="founder"|Meet the Founder|Okafor Frances/);
 });
 
-test("welcome gate is purple-led while the customer site uses a lavender background", () => {
+test("welcome gate and customer site use the shared brand styles", () => {
   const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
-  assert.match(html, /\.entryGate\{[^}]*linear-gradient\(145deg,#32164f,#5b2b91/);
-  assert.match(html, /body\{background:#f0e7f7\}\.zovaSite\{background:#f0e7f7\}/);
+  const css = fs.readFileSync(path.join(__dirname, "../assets/brand.css"), "utf8");
+  assert.match(html, /href="\/assets\/brand\.css"/);
+  assert.match(css, /--purple:\s*#673AB7/i);
+  assert.match(css, /--cloud:\s*#F8F5FF/i);
+  assert.match(css, /\.entryGate\s*\{\s*background:\s*var\(--deep\)/);
+  assert.match(css, /\.zovaSite\s*\{\s*background:\s*var\(--cloud\)/);
 });
 
 test("creative page explains the email application and vetting subject", () => {

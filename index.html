@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#5b2b91">
+<meta name="theme-color" content="#673AB7">
 <title>ZOVA — Be present. We'll capture the memories.</title>
 <script>
 const authFragment = new URLSearchParams(location.hash.slice(1));
@@ -64,6 +64,11 @@ body.entry-open{overflow:hidden}
 .entryActions .creativeEntry{background:#fff;color:#2e1a3e}.entryActions .clientEntry{background:#c8a96b;color:#26163b;border-color:#c8a96b}
 @media(max-width:460px){.entryGate{padding:12px}.entryInner{min-height:calc(100vh - 24px)}.entryImage{width:min(440px,92vw);max-height:50vh}.entryActions{grid-template-columns:1fr}.entryPrompt{margin:14px 0}}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/brand.css">
+<script src="/assets/brand.js" defer></script>
 </head>
 <body>
 <section class="entryGate" id="entryGate" aria-label="Choose how to enter ZOVA">
@@ -79,7 +84,7 @@ body.entry-open{overflow:hidden}
 <div class="zovaSite hidden" id="zovaSite">
 <header><div class="wrap nav"><a class="logo" href="#home" aria-label="ZOVA home"><span class="logo-mark">ZOVA</span></a><button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="primaryNav">Menu</button><nav class="navlinks" id="primaryNav" aria-label="Main navigation"><a href="#services">Services</a><a href="#discover">Discover</a><a href="#how-it-works">How it works</a><a href="/track.html">Track booking</a><a href="/creative.html">For creatives</a></nav><a class="btn" href="#booking">Book now</a></div></header>
 <main>
-<section class="hero" id="home"><div class="wrap hero-grid"><div><div class="eyebrow">Made for moments worth keeping · Lagos</div><h1>Be present.<br>Let the moment live on.</h1><p>Find creatives for photography, video and editing, and enjoy your day knowing the moments that matter are being captured.</p><div class="hero-actions"><a class="btn" href="#booking">Start your booking</a><a class="btn outline" href="#discover">Discover creatives</a></div><div class="hero-note"><span></span>For celebrations, everyday moments and everything in between.</div></div><div class="visual" aria-label="ZOVA creative marketplace"><div class="visual-card"><small>Creative moments, beautifully captured</small><div class="big">Live it.<br>We'll get it.</div><div class="visual-pill">Photography · Video · Editing</div></div></div></div></section>
+<section class="hero" id="home"><div class="wrap hero-grid"><div><div class="eyebrow">Made for moments worth keeping · Lagos</div><h1>Be present.<br>Let the moment live on.</h1><p>Find creatives for photography, video and editing, and enjoy your day knowing the moments that matter are being captured.</p><div class="hero-actions"><a class="btn" href="#booking">Start your booking</a><a class="btn outline" href="#discover">Discover creatives</a></div><div class="hero-note"><span></span>For celebrations, everyday moments and everything in between.</div></div><div class="visual" aria-hidden="true"><div class="visual-frame visual-frame-back"><span>01 / PHOTOGRAPHY</span><div class="frame-sparkle">✦</div></div><div class="visual-frame visual-frame-front"><span>02 / VIDEO</span><div class="frame-play">▶</div><span>THE MOMENTS IN BETWEEN</span></div><div class="visual-stamp">Live it.<br>We'll get it. <span>✦</span></div></div></div></section>
 <section id="services"><div class="wrap"><div class="services-intro"><div class="section-head"><div class="eyebrow">What we do</div><h2>Every moment has a story.</h2><p>From spontaneous moments to special occasions, find the coverage that feels right for you.</p></div><a class="text-link" href="#booking">Explore your options →</a></div><div class="cards">
 <article class="service"><div class="service-icon">◉</div><h3>Mobile photography</h3><p>Thoughtful, candid photos that help you remember the people, details and atmosphere.</p></article>
 <article class="service"><div class="service-icon">▶</div><h3>Mobile videography</h3><p>Beautiful video coverage, from the little in-between moments to the highlights of your event.</p></article>

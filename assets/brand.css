@@ -1,0 +1,221 @@
+/* ZOVA's shared visual language; functionality remains in the page scripts. */
+:root {
+  --purple: #673AB7;
+  --deep: #241638;
+  --lavender: #B69AF4;
+  --cloud: #F8F5FF;
+  --coral: #FF8978;
+  --yellow: #FFD166;
+  --lav: #ede6fc;
+  --pale: #F8F5FF;
+  --ink: #241638;
+  --muted: #625a6c;
+  --line: #e5dcf2;
+  --heading-font: "Space Grotesk", sans-serif;
+  --body-font: "DM Sans", sans-serif;
+}
+
+body {
+  background: var(--cloud);
+  color: var(--ink);
+  font-family: var(--body-font);
+}
+h1, h2, h3, .logo-mark, .brand {
+  font-family: var(--heading-font);
+  letter-spacing: -.035em;
+}
+button, input, select, textarea { font-family: var(--body-font); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--purple);
+  outline-offset: 3px;
+}
+
+/* The public marketplace */
+.zovaSite { background: var(--cloud); }
+.zovaSite header { background: rgba(248,245,255,.96); border-color: var(--line); }
+.zovaSite .logo-mark, .utility-page .brand {
+  color: var(--purple);
+  font-weight: 700;
+  letter-spacing: -.06em;
+  font-size: 1.7rem;
+}
+.zovaSite .logo-mark::after {
+  content: "✦";
+  color: var(--coral);
+  font-size: .65em;
+  margin-left: .1em;
+  vertical-align: top;
+}
+.zovaSite .navlinks { color: var(--deep); }
+.zovaSite .navlinks a { transition: color .2s ease; }
+.zovaSite .navlinks a:hover, .zovaSite .text-link, .zovaSite .creative-card a { color: var(--purple); }
+.zovaSite .btn, .utility-page .btn:not(.secondary):not(.danger), .utility-page button:not(.btn) {
+  background: var(--purple);
+  color: #fff;
+  font-weight: 700;
+}
+.zovaSite .btn:hover, .utility-page .btn:not(.secondary):not(.danger):hover, .utility-page button:not(.btn):hover {
+  background: var(--deep);
+}
+.zovaSite .btn.outline { background: transparent; color: var(--deep); border-color: var(--deep); }
+.zovaSite .btn.outline:hover { background: var(--deep); color: #fff; }
+.zovaSite .eyebrow { color: var(--purple); font-weight: 700; }
+.zovaSite .eyebrow::before { content: "✦"; color: var(--purple); margin-right: .55em; }
+.zovaSite .section-head h2, .zovaSite .hero h1 {
+  font-family: var(--heading-font);
+  font-weight: 700;
+  letter-spacing: -.055em;
+  color: var(--deep);
+}
+.zovaSite .hero {
+  background: var(--cloud);
+  padding: 82px 0 96px;
+}
+.zovaSite .hero h1 { font-size: clamp(3.2rem, 5.8vw, 5.7rem); line-height: .99; }
+.zovaSite .hero p { color: var(--muted); font-size: 1.08rem; }
+.zovaSite .hero-note span { background: var(--coral); width: 9px; height: 9px; }
+.zovaSite .visual {
+  background: #e9dffc;
+  min-height: 470px;
+  border-radius: 48% 48% 28px 28px;
+  overflow: visible;
+  box-shadow: none;
+}
+.zovaSite .visual::before {
+  content: "✦";
+  width: auto; height: auto; border: 0; transform: none;
+  left: 3%; top: 5%; color: var(--purple); font-size: 3rem;
+}
+.zovaSite .visual::after {
+  content: "";
+  width: 90px; height: 90px; border: 0; transform: none;
+  right: -18px; bottom: 8%; background: var(--yellow); border-radius: 50%;
+}
+.visual-frame {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px;
+  border: 8px solid white;
+  box-shadow: 0 18px 38px #24163824;
+  color: var(--deep);
+  font-size: .63rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+.visual-frame-back {
+  width: 52%; height: 73%; top: 10%; left: 12%;
+  transform: rotate(-9deg);
+  border-radius: 140px 140px 16px 16px;
+  background: var(--coral);
+}
+.frame-sparkle { font-size: 6rem; line-height: 1; align-self: center; color: var(--cloud); }
+.visual-frame-front {
+  width: 51%; height: 65%; right: 9%; bottom: 7%;
+  transform: rotate(7deg);
+  border-radius: 18px 18px 120px 120px;
+  background: var(--deep);
+  color: white;
+}
+.frame-play {
+  align-self: center; display: grid; place-items: center;
+  width: 60px; height: 60px; padding-left: 4px;
+  border: 1px solid #fff; border-radius: 50%; font-size: 1rem;
+}
+.visual-stamp {
+  position: absolute; z-index: 1; left: -7%; bottom: 4%;
+  background: var(--yellow); color: var(--deep); border-radius: 50%;
+  width: 126px; height: 126px; display: grid; place-content: center;
+  text-align: center; font: 700 1rem/1.1 var(--heading-font); transform: rotate(-12deg);
+}
+.visual-stamp span { color: var(--purple); font-size: 1.5rem; }
+.zovaSite #services { background: #fff; }
+.zovaSite .service, .zovaSite .creative-card {
+  border: 1px solid var(--line); border-radius: 22px;
+  box-shadow: 0 8px 24px #24163808;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.zovaSite .service:hover, .zovaSite .creative-card:hover {
+  transform: translateY(-4px); box-shadow: 0 16px 32px #24163812;
+}
+.zovaSite .service-icon {
+  background: var(--lav); color: var(--purple);
+  width: 48px; height: 48px; border-radius: 16px; font-size: 1.3rem;
+}
+.zovaSite .service:nth-child(3n + 2) .service-icon { background: #fff0c9; color: var(--deep); }
+.zovaSite .service:nth-child(3n) .service-icon { background: #ffe4df; color: var(--deep); }
+.zovaSite .discover { background: #ede6fc; }
+.zovaSite .creative-avatar {
+  font: 700 1.25rem var(--heading-font);
+  background: var(--yellow); color: var(--deep); border: 0; border-radius: 50%;
+}
+.zovaSite #how-it-works { background: var(--cloud); }
+.zovaSite .step {
+  border: 1px solid var(--line); border-radius: 22px;
+  background: #fff; padding: 26px;
+}
+.zovaSite .step-number {
+  display: grid; place-items: center; width: 50px; height: 50px;
+  border-radius: 50%; background: var(--lav); color: var(--purple);
+  font: 700 1.1rem var(--heading-font);
+}
+.zovaSite .step:nth-child(2) .step-number { background: #ffe4df; color: var(--deep); }
+.zovaSite .step:nth-child(3) .step-number { background: #fff0c9; color: var(--deep); }
+.zovaSite #about { background: #fff; }
+.zovaSite .feature-panel, .zovaSite .booking-aside { background: var(--deep); border-radius: 28px; }
+.zovaSite .feature-panel h3, .zovaSite .booking-aside h3, .zovaSite .form-title {
+  font-family: var(--heading-font); font-weight: 700; letter-spacing: -.04em;
+}
+.zovaSite .check b { color: var(--yellow); }
+.zovaSite .notice { background: var(--cloud); border-color: var(--line); color: var(--muted); }
+.zovaSite #booking { background: #ede6fc; }
+.zovaSite .booking-aside .email { color: #e4d7ff; }
+.zovaSite form { border-radius: 28px; box-shadow: 0 18px 45px #2416380d; }
+.zovaSite .mode-choice:has(input:checked), .zovaSite .option:has(input:checked) {
+  border-color: var(--purple); background: var(--cloud); box-shadow: 0 0 0 2px #673ab71a;
+}
+.zovaSite .estimate { background: var(--cloud); border-color: var(--line); }
+.zovaSite .estimate strong { font-family: var(--heading-font); font-weight: 700; }
+.zovaSite .faq article { border-radius: 18px; background: #fff; padding: 24px; }
+.zovaSite footer { background: var(--deep); }
+.zovaSite .foot h3 { color: var(--lavender); }
+.zovaSite .footer-bottom { border-color: #ffffff30; }
+.entryGate { background: var(--deep); }
+.entryImage { border-radius: 20px; }
+.entryPrompt { font-family: var(--heading-font); font-weight: 700; }
+.entryActions .clientEntry { background: var(--yellow); border-color: var(--yellow); color: var(--deep); }
+.entryActions .creativeEntry { color: var(--deep); }
+.entryActions a { transition: transform .2s ease, box-shadow .2s ease; }
+.entryActions a:hover { transform: translateY(-2px); box-shadow: 0 8px 24px #0003; }
+.zovaSite main > section.is-revealed > .wrap { animation: zova-reveal .55s ease-out both; }
+@keyframes zova-reveal {
+  from { opacity: .8; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Account, tracker and dashboard share the same tokens without changing their controls. */
+.utility-page { background: var(--cloud); color: var(--ink); }
+.utility-page a { color: var(--purple); }
+.utility-page .panel, .utility-page .card {
+  background: #fff; border-color: var(--line); border-radius: 20px;
+}
+.utility-page .application { background: #ede6fc; }
+.utility-page input, .utility-page select, .utility-page textarea { accent-color: var(--purple); }
+.utility-page button { font-family: var(--body-font); }
+.utility-page .muted, .utility-page small { color: var(--muted); }
+
+@media (max-width: 760px) {
+  .zovaSite .hero { padding: 58px 0 70px; }
+  .zovaSite .hero h1 { font-size: clamp(2.8rem, 10vw, 4rem); }
+  .zovaSite .visual { min-height: 350px; margin: 0 12px; }
+  .visual-stamp { width: 105px; height: 105px; font-size: .85rem; }
+}
+@media (max-width: 460px) {
+  .zovaSite .visual { min-height: 300px; }
+  .visual-frame { padding: 12px; border-width: 6px; font-size: .55rem; }
+  .frame-sparkle { font-size: 4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
