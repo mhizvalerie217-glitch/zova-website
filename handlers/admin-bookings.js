@@ -116,6 +116,26 @@ async function refundEligiblePayments(booking) {
   return { initiated, eligible: true, pending };
 }
 
+async function assignCreative(booking, creativeId, user) {
+  if (!["requested", "approved", "awaiting_deposit", "awaiting_payment", "confirmed"].includes(booking.status)) {
+    throw Object.assign(new Error("A creative can no longer be assigned to this booking."), { status: 409 });
+  }
+  if (typeof creativeId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(creativeId)) {
+    throw Object.assign(new Error("Select an approved creative."), { status: 400 });
+  }
+  const profile = await supabase(`/rest/v1/creative_profiles?select=services,status&user_id=eq.${encodeURIComponent(creativeId)}&limit=1`);
+  const creative = profile.data?.[0];
+  if (!creative || creative.status !== "approved" || booking.services.some((service) => !creative.services.includes(service))) {
+    throw Object.assign(new Error("The creative must be approved and offer all booked services."), { status: 409 });
+  }
+  await supabase(`/rest/v1/bookings?id=eq.${booking.id}`, {
+    method: "PATCH",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({ creative_id: creativeId, updated_at: new Date().toISOString() }),
+  });
+  await audit("booking_creative_assigned", "booking", booking.id, user, { previous: booking.creative_id || null, next: creativeId });
+}
+
 async function updateDetails(booking, changes) {
   const allowed = new Set([
     "customer_name", "customer_email", "customer_phone", "event_type", "event_start",
@@ -312,11 +332,12 @@ module.exports = async function handler(req, res) {
         page,
       });
     }
-    const { bookingId, action, note, approvedPriceNaira, customerMessage, internalNote, changes } = req.body || {};
+    const { bookingId, action, note, approvedPriceNaira, customerMessage, internalNote, changes, assignCreativeId } = req.body || {};
     if (!bookingId) return json(res, 400, { error: "Booking ID is required." });
     const result = await supabase(`/rest/v1/bookings?select=*&id=eq.${encodeURIComponent(bookingId)}&limit=1`);
     const booking = result.data?.[0];
     if (!booking) return json(res, 404, { error: "Booking not found." });
+    if (assignCreativeId !== undefined) await assignCreative(booking, assignCreativeId, user);
     if (changes) {
       const updates = await updateDetails(booking, changes);
       await audit("booking_details_updated", "booking", booking.id, user, { fields: Object.keys(changes), recalculatedTotal: updates.price_total_naira });

@@ -287,7 +287,29 @@ function renderBooking(booking) {
   }
   const customer = el("p", `${booking.customer_name} · ${booking.customer_email} · ${booking.customer_phone}`);
   card.append(customer);
-  card.append(el("p", `Creative: ${booking.creative?.display_name || "Not assigned (legacy booking)"}`));
+  card.append(el("p", `Creative: ${booking.creative?.display_name || "Not assigned yet"}`));
+  if (["requested", "approved", "awaiting_deposit", "awaiting_payment", "confirmed"].includes(booking.status)) {
+    const picker = selectField("Assign creative", "", [["", "Choose an approved creative"]]);
+    const assign = el("button", "Assign creative", "btn secondary");
+    assign.type = "button";
+    api("/api/admin-creatives").then((result) => {
+      for (const creative of result.creatives) {
+        if (creative.status === "approved" && booking.services.every((service) => creative.services.includes(service))) {
+          picker.input.append(new Option(creative.display_name, creative.user_id));
+        }
+      }
+    }).catch((error) => setMessage("listMessage", error.message, "error"));
+    assign.addEventListener("click", async () => {
+      if (!picker.input.value) return setMessage("listMessage", "Choose a creative first.", "error");
+      assign.disabled = true;
+      try {
+        await api("/api/admin-bookings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingId: booking.id, assignCreativeId: picker.input.value }) });
+        setMessage("listMessage", "Creative assigned.", "success");
+        loadBookings(true);
+      } catch (error) { setMessage("listMessage", error.message, "error"); assign.disabled = false; }
+    });
+    card.append(picker.wrapper, assign);
+  }
   if (["awaiting_customer_confirmation", "under_admin_review", "disputed", "payout_eligible", "payout_released"].includes(booking.status)) {
     const evidenceButton = el("button", "Review delivery evidence", "btn secondary"); evidenceButton.type = "button";
     const evidenceList = el("div", "");

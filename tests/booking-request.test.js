@@ -14,6 +14,44 @@ function responseStub() {
   };
 }
 
+test("booking without a creative is saved unassigned", async () => {
+  const oldFetch = global.fetch;
+  const oldEnv = { ...process.env };
+  Object.assign(process.env, {
+    SUPABASE_URL: "https://supabase.example", SUPABASE_SERVICE_ROLE_KEY: "test-service-role",
+    APP_URL: "https://zova.example", ADMIN_EMAIL: "admin@example.test",
+  });
+  delete process.env.RESEND_API_KEY;
+  delete process.env.WHATSAPP_ACCESS_TOKEN;
+  let savedRequest;
+  global.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target.includes("consume_rate_limit")) return new Response("true");
+    if (target.includes("pricing_config")) return new Response(JSON.stringify([{ rates: DEFAULT_PRICING, version: 1 }]));
+    if (target.includes("create_booking_request")) {
+      savedRequest = JSON.parse(options.body);
+      return new Response(JSON.stringify({ id: "booking-id" }));
+    }
+    if (target.includes("notification_jobs")) return new Response(null, { status: 204 });
+    throw new Error(`Unexpected external request: ${target}`);
+  };
+  try {
+    const res = responseStub();
+    await bookingHandler({
+      method: "POST", headers: {},
+      body: {
+        bookingMode: "editing", editType: "short", creativeId: "", name: "Customer Example",
+        email: "customer@example.com", phone: "+2348012345678", eventType: "Video editing",
+      },
+    }, res);
+    assert.equal(res.statusCode, 201);
+    assert.equal(savedRequest.p_booking.creative_id, null);
+  } finally {
+    global.fetch = oldFetch;
+    process.env = oldEnv;
+  }
+});
+
 test("booking endpoint recalculates and atomically saves the server price and access-token hash", async () => {
   const oldFetch = global.fetch;
   const oldEnv = { ...process.env };
