@@ -57,12 +57,16 @@ test("recovery form submits securely without first signing in", async () => {
   assert.match(node("resetMessage").textContent, /do not match/);
 
   node("confirmPassword").value = "sample-password";
-  await form.listeners.submit(event);
+  const submission = form.listeners.submit(event);
+  event.currentTarget = null;
+  await submission;
   assert.equal(request.url, "/api/admin-auth");
   assert.equal(request.options.method, "PATCH");
   assert.deepEqual(JSON.parse(request.options.body), { token, password: "sample-password" });
   assert.equal(node("resetPanel").classList.contains("hidden"), true);
   assert.equal(node("loginPanel").classList.contains("hidden"), false);
   assert.match(node("loginMessage").textContent, /Password set/);
+  assert.equal(node("newPassword").value, "");
+  assert.equal(node("confirmPassword").value, "");
   assert.equal(form.button.disabled, false);
 });
