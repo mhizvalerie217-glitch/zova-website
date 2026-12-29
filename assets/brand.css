@@ -76,60 +76,46 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .zovaSite .hero-note span { background: var(--coral); width: 9px; height: 9px; }
 .zovaSite .visual {
   background: #e9dffc;
-  min-height: 470px;
+  min-height: 490px;
   border-radius: 48% 48% 28px 28px;
-  overflow: visible;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 48px 46px 32px;
+  overflow: hidden;
   box-shadow: none;
 }
 .zovaSite .visual::before {
   content: "✦";
   width: auto; height: auto; border: 0; transform: none;
-  left: 3%; top: 5%; color: var(--purple); font-size: 3rem;
+  left: 5%; top: 4%; color: var(--purple); font-size: 2rem;
 }
 .zovaSite .visual::after {
-  content: "";
-  width: 90px; height: 90px; border: 0; transform: none;
-  right: -18px; bottom: 8%; background: var(--yellow); border-radius: 50%;
+  content: "✦";
+  width: auto; height: auto; border: 0; transform: none;
+  right: 5%; bottom: 1%; color: var(--purple); font-size: 1.6rem;
 }
 .visual-frame {
-  position: absolute;
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 18px;
-  border: 8px solid white;
-  box-shadow: 0 18px 38px #24163824;
+  min-width: 0;
+  min-height: 195px;
+  padding: 18px 16px;
+  border: 5px solid white;
+  border-radius: 120px 120px 18px 18px;
+  box-shadow: 0 10px 24px #2416381a;
   color: var(--deep);
-  font-size: .63rem;
-  font-weight: 700;
-  letter-spacing: .12em;
+  text-align: center;
 }
-.visual-frame-back {
-  width: 52%; height: 73%; top: 10%; left: 12%;
-  transform: rotate(-9deg);
-  border-radius: 140px 140px 16px 16px;
-  background: var(--coral);
-}
-.frame-sparkle { font-size: 6rem; line-height: 1; align-self: center; color: var(--cloud); }
-.visual-frame-front {
-  width: 51%; height: 65%; right: 9%; bottom: 7%;
-  transform: rotate(7deg);
-  border-radius: 18px 18px 120px 120px;
-  background: var(--deep);
-  color: white;
-}
-.frame-play {
-  align-self: center; display: grid; place-items: center;
-  width: 60px; height: 60px; padding-left: 4px;
-  border: 1px solid #fff; border-radius: 50%; font-size: 1rem;
-}
-.visual-stamp {
-  position: absolute; z-index: 1; left: -7%; bottom: 4%;
-  background: var(--yellow); color: var(--deep); border-radius: 50%;
-  width: 126px; height: 126px; display: grid; place-content: center;
-  text-align: center; font: 700 1rem/1.1 var(--heading-font); transform: rotate(-12deg);
-}
-.visual-stamp span { color: var(--purple); font-size: 1.5rem; }
+.visual-photography { background: var(--coral); }
+.visual-videography { background: var(--deep); color: #fff; }
+.visual-editing { background: var(--yellow); }
+.visual-content { background: var(--lavender); }
+.frame-number { font-size: .7rem; font-weight: 700; letter-spacing: .12em; }
+.frame-icon { font-size: 2.4rem; line-height: 1; }
+.frame-label { font: 700 1rem/1.15 var(--heading-font); }
 .zovaSite #services { background: #fff; }
 .zovaSite .service, .zovaSite .creative-card {
   border: 1px solid var(--line); border-radius: 22px;
@@ -208,13 +194,13 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 760px) {
   .zovaSite .hero { padding: 58px 0 70px; }
   .zovaSite .hero h1 { font-size: clamp(2.8rem, 10vw, 4rem); }
-  .zovaSite .visual { min-height: 350px; margin: 0 12px; }
-  .visual-stamp { width: 105px; height: 105px; font-size: .85rem; }
+  .zovaSite .visual { min-height: 410px; margin: 0 12px; }
 }
 @media (max-width: 460px) {
-  .zovaSite .visual { min-height: 300px; }
-  .visual-frame { padding: 12px; border-width: 6px; font-size: .55rem; }
-  .frame-sparkle { font-size: 4rem; }
+  .zovaSite .visual { min-height: 350px; padding: 38px 24px 24px; gap: 8px; }
+  .visual-frame { min-height: 145px; padding: 12px 8px; border-width: 4px; }
+  .frame-icon { font-size: 1.8rem; }
+  .frame-label { font-size: .85rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }

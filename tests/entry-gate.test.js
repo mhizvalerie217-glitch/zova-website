@@ -24,6 +24,14 @@ test("welcome gate and customer site use the shared brand styles", () => {
   assert.match(css, /\.zovaSite\s*\{\s*background:\s*var\(--cloud\)/);
 });
 
+test("booking homepage presents the four creative services in separate visual frames", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+  for (const service of ["Photography", "Videography", "Video editing", "Content creation"]) {
+    assert.match(html, new RegExp(`<span class="frame-label">${service}</span>`));
+  }
+  assert.equal((html.match(/class="visual-frame visual-/g) || []).length, 4);
+});
+
 test("creative page explains the email application and vetting subject", () => {
   const html = fs.readFileSync(path.join(__dirname, "../creative.html"), "utf8");
   assert.match(html, /creative portfolio and include your full name and email address/);
