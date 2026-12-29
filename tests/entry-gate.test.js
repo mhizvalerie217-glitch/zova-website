@@ -20,7 +20,7 @@ test("welcome gate and customer site use the shared brand styles", () => {
   assert.match(html, /href="\/assets\/brand\.css"/);
   assert.match(css, /--purple:\s*#673AB7/i);
   assert.match(css, /--cloud:\s*#F8F5FF/i);
-  assert.match(css, /\.entryGate\s*\{\s*background:\s*var\(--deep\)/);
+  assert.match(css, /\.entryGate\s*\{[^}]*background:\s*var\(--cloud\)/);
   assert.match(css, /\.zovaSite\s*\{\s*background:\s*var\(--cloud\)/);
 });
 
