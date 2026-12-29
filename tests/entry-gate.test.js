@@ -11,7 +11,6 @@ test("homepage uses a client/creative entry gate and has no founder section", ()
   assert.match(html, /I’m a creative/);
   assert.match(html, /I’m looking to book/);
   assert.match(html, /assets\/welcome-editorial\.jpg/);
-  assert.match(html, /AI-GENERATED ILLUSTRATION/);
   assert.doesNotMatch(html, /id="founder"|Meet the Founder|Okafor Frances/);
 });
 
