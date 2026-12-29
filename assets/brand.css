@@ -168,6 +168,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .zovaSite .foot h3 { color: var(--lavender); }
 .zovaSite .footer-bottom { border-color: #ffffff30; }
 .entryGate {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
   display: block;
   overflow-y: auto;
   background: var(--cloud);
@@ -175,6 +178,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   padding: 0 5%;
 }
 .entryInner {
+  display: flex;
+  flex-direction: column;
   width: min(1320px, 100%);
   min-height: 100vh;
   margin: 0 auto;
@@ -216,14 +221,18 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .entryCopy h1 span { color: var(--purple); }
 .entryIntro { max-width: 410px; color: var(--muted); font-size: 1.08rem; margin: 24px 0 32px; }
 .entryPrompt { margin: 0 0 14px; color: var(--deep); font: 700 1rem/1.4 var(--body-font); }
-.entryActions { width: 100%; gap: 12px; }
+.entryActions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 12px; }
 .entryActions a {
+  display: flex;
+  align-items: center;
   min-height: 62px;
   padding: 16px 18px;
   justify-content: space-between;
   gap: 12px;
   border-radius: 16px;
+  border: 1px solid;
   font-size: .95rem;
+  font-weight: 700;
   transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
 }
 .entryActions .clientEntry { background: var(--purple); border-color: var(--purple); color: #fff; }
@@ -231,86 +240,31 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .entryActions a:hover { transform: translateY(-3px); box-shadow: 0 10px 24px #24163824; }
 .entryArtwork {
   position: relative;
-  min-height: 485px;
-  display: grid;
-  place-items: center;
-  isolation: isolate;
-}
-.entryArtwork::before {
-  content: "";
-  position: absolute;
-  inset: 5% 7% 9%;
-  border-radius: 50% 50% 38% 38%;
-  background: #e9dffc;
-  transform: rotate(-8deg);
-  z-index: -2;
-}
-.entryOrbit { position: absolute; border: 1px solid #673ab775; border-radius: 50%; pointer-events: none; }
-.entryOrbitOne { width: 100%; height: 55%; transform: rotate(-35deg); }
-.entryOrbitTwo { width: 88%; height: 70%; transform: rotate(38deg); }
-.entryImageFrame {
-  width: 68%;
-  max-width: 350px;
-  aspect-ratio: 1 / 1.08;
-  padding: 8px;
+  margin: 0;
+  height: min(65vh, 640px);
+  min-height: 440px;
   overflow: hidden;
-  background: #fff;
-  border-radius: 180px 180px 30px 30px;
-  box-shadow: 0 24px 55px #24163826;
-  transform: rotate(5deg);
+  border-radius: 180px 180px 18px 18px;
+  background: var(--deep);
+  box-shadow: 0 22px 50px #2416381c;
 }
-.entryImage {
+.entryPhoto {
   display: block;
   width: 100%;
   height: 100%;
-  max-height: none;
   object-fit: cover;
-  border-radius: 175px 175px 24px 24px;
+  object-position: center 45%;
 }
-.entryFilm {
-  position: absolute;
-  z-index: -1;
-  left: 3%;
-  top: 22%;
-  width: 70px;
-  height: 58%;
-  padding: 18px 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  border: 2px dashed #ffffffaa;
-  outline: 7px solid var(--deep);
-  border-radius: 8px;
-  background: var(--deep);
-  color: #fff;
-  font: 700 .7rem var(--body-font);
-  transform: rotate(-12deg);
-}
-.entrySparkle { position: absolute; top: 4%; right: 7%; color: var(--purple); font-size: 3.8rem; line-height: 1; }
-.entrySticker {
-  position: absolute;
-  right: 0;
-  bottom: 12%;
-  width: 110px;
-  height: 110px;
-  display: grid;
-  place-content: center;
-  border-radius: 50%;
-  background: var(--yellow);
-  color: var(--deep);
-  text-align: center;
-  font: 700 .75rem/1.2 var(--heading-font);
-  transform: rotate(12deg);
-}
-.entrySticker span { color: var(--purple); font-size: 1.5rem; }
 .entryArtworkLabel {
   position: absolute;
-  bottom: 0;
-  color: var(--deep);
-  text-align: center;
+  right: 12px;
+  bottom: 12px;
+  padding: 6px 9px;
+  border-radius: 5px;
+  background: var(--deep);
+  color: #fff;
+  font-size: .56rem;
 }
-.entryArtworkLabel span { color: var(--purple); }
 .entryBottom { padding: 20px 0; border-top: 1px solid var(--line); color: var(--muted); }
 .zovaSite main > section.is-revealed > .wrap { animation: zova-reveal .55s ease-out both; }
 @keyframes zova-reveal {
@@ -334,9 +288,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .entryCopy { max-width: none; }
   .entryCopy h1 { font-size: clamp(3rem, 10vw, 4.5rem); }
   .entryIntro { margin: 18px 0 24px; }
-  .entryArtwork { min-height: 360px; max-width: 480px; width: 100%; margin: 0 auto; }
-  .entryImageFrame { max-width: 250px; }
-  .entryFilm { width: 55px; }
+  .entryArtwork { height: 420px; min-height: 0; max-width: 480px; width: 100%; margin: 0 auto; }
   .zovaSite .hero { padding: 58px 0 70px; }
   .zovaSite .hero h1 { font-size: clamp(2.8rem, 10vw, 4rem); }
   .zovaSite .visual { min-height: 410px; margin: 0 12px; }
@@ -350,9 +302,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .entryEyebrow { margin-bottom: 16px; }
   .entryActions { grid-template-columns: 1fr; }
   .entryActions a { min-height: 56px; }
-  .entryArtwork { min-height: 310px; }
-  .entryImageFrame { width: 64%; max-width: 215px; }
-  .entrySticker { width: 85px; height: 85px; font-size: .62rem; }
+  .entryArtwork { height: 360px; border-radius: 140px 140px 16px 16px; }
   .entryBottom { font-size: .55rem; }
   .zovaSite .visual { min-height: 350px; padding: 38px 24px 24px; gap: 8px; }
   .visual-frame { min-height: 145px; padding: 12px 8px; border-width: 4px; }

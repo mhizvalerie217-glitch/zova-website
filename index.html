@@ -55,14 +55,6 @@ footer{background:#241632;padding:58px 0 22px}.foot{display:grid;grid-template-c
 .zovaSite.hidden,.entryGate.hidden{display:none!important}
 body{background:#f0e7f7}.zovaSite{background:#f0e7f7}
 body.entry-open{overflow:hidden}
-.entryGate{position:fixed;inset:0;z-index:1000;background:radial-gradient(ellipse at 50% 12%,#7950a1 0,transparent 55%),linear-gradient(145deg,#32164f,#5b2b91 58%,#462269);display:grid;place-items:center;padding:24px}
-.entryInner{width:min(720px,100%);min-height:min(720px,calc(100vh - 48px));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.entryImage{width:min(520px,78vw);max-height:58vh;object-fit:contain}
-.entryPrompt{margin:20px 0 18px;font:500 clamp(1.55rem,4vw,2.4rem)/1.15 Georgia,serif;color:#fff}
-.entryActions{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(520px,100%)}
-.entryActions a{min-height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;border:1px solid #ffffff80}
-.entryActions .creativeEntry{background:#fff;color:#2e1a3e}.entryActions .clientEntry{background:#c8a96b;color:#26163b;border-color:#c8a96b}
-@media(max-width:460px){.entryGate{padding:12px}.entryInner{min-height:calc(100vh - 24px)}.entryImage{width:min(440px,92vw);max-height:50vh}.entryActions{grid-template-columns:1fr}.entryPrompt{margin:14px 0}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,7 +69,7 @@ body.entry-open{overflow:hidden}
     <div class="entryLayout">
       <div class="entryCopy">
         <p class="entryEyebrow"><span aria-hidden="true">✦</span> YOUR MOMENTS, YOUR PEOPLE</p>
-        <h1>Make room<br>for <span>the magic.</span></h1>
+        <h1>Be present.<br><span>Let the moment live on.</span></h1>
         <p class="entryIntro">Connecting people and creatives for moments worth keeping.</p>
         <p class="entryPrompt">How would you like to enter ZOVA?</p>
         <div class="entryActions">
@@ -85,14 +77,10 @@ body.entry-open{overflow:hidden}
           <a class="creativeEntry" href="/creative.html"><span>I’m a creative</span><span aria-hidden="true">↗</span></a>
         </div>
       </div>
-      <div class="entryArtwork" aria-hidden="true">
-        <div class="entryOrbit entryOrbitOne"></div><div class="entryOrbit entryOrbitTwo"></div>
-        <div class="entryFilm"><span>01</span><span>✦</span><span>02</span><span>✦</span><span>03</span></div>
-        <div class="entryImageFrame"><img class="entryImage" src="/assets/zova-logo.jpg" alt=""></div>
-        <span class="entrySparkle">✦</span>
-        <div class="entrySticker">MADE FOR<br>MOMENTS <span>✦</span></div>
-        <div class="entryArtworkLabel">PHOTOGRAPHY <span>✦</span> VIDEO <span>✦</span> CREATIVITY</div>
-      </div>
+      <figure class="entryArtwork">
+        <img class="entryPhoto" src="/assets/welcome-editorial.png" alt="AI-generated illustration of friends celebrating while a photographer captures the moment">
+        <figcaption class="entryArtworkLabel">AI-GENERATED ILLUSTRATION</figcaption>
+      </figure>
     </div>
     <div class="entryBottom"><span>YOUR PERSONAL MEDIA</span><span>MADE FOR MOMENTS THAT MATTER ✦</span></div>
   </div>
