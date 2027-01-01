@@ -55,6 +55,23 @@ footer{background:#241632;padding:58px 0 22px}.foot{display:grid;grid-template-c
 .zovaSite.hidden,.entryGate.hidden{display:none!important}
 body{background:#f0e7f7}.zovaSite{background:#f0e7f7}
 body.entry-open{overflow:hidden}
+.creative-grid{display:flex;gap:16px;overflow-x:auto;padding:2px 2px 14px;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
+.creative-card{flex:0 0 min(280px,82vw);scroll-snap-align:start;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;min-width:0}
+.creative-photo-link{display:block}
+.creative-avatar{width:100%;height:auto;aspect-ratio:4/3;border-radius:12px;font-size:2rem}
+.creative-details{padding-top:12px}
+.creative-identity{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.creative-card h3{margin:0;font-size:1.02rem;overflow-wrap:anywhere}
+.creative-card .creative-profile-link{color:var(--deep)}
+.creative-card p{color:var(--muted);font-size:.86rem;margin:6px 0}
+.creative-select{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border:1px solid #bcaacb;border-radius:50%;background:#fff;cursor:pointer}
+.creative-select::before{content:"";width:14px;height:14px;border:1.5px solid #8a7b94;border-radius:50%}
+.creative-select[aria-pressed="true"]{border-color:#6332a6;background:#f2eafb}
+.creative-select[aria-pressed="true"]::before{border:4px solid #6332a6}
+.creative-select:disabled{opacity:.45;cursor:not-allowed}
+.creative-select:focus-visible{outline:3px solid #ac86db;outline-offset:3px}
+.creative-card .creative-profile-action{display:inline-block;margin-top:8px;font-size:.84rem;font-weight:700;color:#6332a6}
+@media(max-width:460px){.creative-grid{margin-right:-18px;padding-right:18px}.creative-card{flex-basis:min(270px,78vw)}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -208,6 +225,8 @@ function renderDirectory() {
     directory.append(empty);
     return;
   }
+  const selectedCreative = document.getElementById("creative").value;
+  const required = requiredCreativeServices();
   for (const creative of creatives) {
     const card = document.createElement("article");
     card.className = "creative-card";
@@ -223,8 +242,37 @@ function renderDirectory() {
       photo.src = creative.photo_url;
       avatar.replaceChildren(photo);
     }
+    const profileUrl = `/profile.html?id=${encodeURIComponent(creative.user_id)}`;
+    const photoLink = document.createElement("a");
+    photoLink.className = "creative-photo-link";
+    photoLink.href = profileUrl;
+    photoLink.setAttribute("aria-label", `View ${creative.display_name}'s profile, rates and portfolio`);
+    photoLink.append(avatar);
+
+    const details = document.createElement("div");
+    details.className = "creative-details";
+    const identity = document.createElement("div");
+    identity.className = "creative-identity";
     const title = document.createElement("h3");
-    title.textContent = creative.display_name;
+    const profileLink = document.createElement("a");
+    profileLink.className = "creative-profile-link";
+    profileLink.href = profileUrl;
+    profileLink.textContent = creative.display_name;
+    title.append(profileLink);
+    const selectButton = document.createElement("button");
+    selectButton.type = "button";
+    selectButton.className = "creative-select";
+    selectButton.disabled = !creative.rates || !required.every((service) => creative.services.includes(service));
+    selectButton.setAttribute("aria-label", selectedCreative === creative.user_id
+      ? `Remove ${creative.display_name} from your booking`
+      : `Select ${creative.display_name} for your booking`);
+    selectButton.setAttribute("aria-pressed", String(selectedCreative === creative.user_id));
+    selectButton.addEventListener("click", () => {
+      const select = document.getElementById("creative");
+      select.value = select.value === creative.user_id ? "" : creative.user_id;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    identity.append(title, selectButton);
     const badge = document.createElement("span");
     badge.className = "creative-verified";
     badge.textContent = "✓ Verified · ZOVA approved";
@@ -233,25 +281,32 @@ function renderDirectory() {
     const labels = { photography: "Photography", videography: "Videography", editing: "Video editing", content_creation: "Content creation" };
     services.textContent = creative.services.map((service) => labels[service] || service).join(" · ");
     const link = document.createElement("a");
+    link.className = "creative-profile-action";
     link.href = `/profile.html?id=${encodeURIComponent(creative.user_id)}`;
-    link.textContent = "View profile →";
-    card.append(avatar, title, badge, services, link);
+    link.textContent = "View rates & portfolio →";
+    details.append(identity, badge, services);
     if (creative.has_five_star) {
       const performance = document.createElement("p");
       performance.textContent = "★ Five-star review";
-      card.insertBefore(performance, link);
+      details.append(performance);
     }
+    details.append(link);
+    card.append(photoLink, details);
     directory.append(card);
   }
+}
+
+function requiredCreativeServices() {
+  return selectedMode() === "package" ? ["photography", "videography"]
+    : selectedMode() === "editing" ? ["editing"]
+      : selectedMode() === "content" ? ["content_creation"]
+        : [...form.querySelectorAll('input[name="service"]:checked')].map((item) => item.value);
 }
 
 function renderCreatives() {
   const select = document.getElementById("creative");
   const previous = select.value;
-  const required = selectedMode() === "package" ? ["photography", "videography"]
-    : selectedMode() === "editing" ? ["editing"]
-      : selectedMode() === "content" ? ["content_creation"]
-      : [...form.querySelectorAll('input[name="service"]:checked')].map((item) => item.value);
+  const required = requiredCreativeServices();
   select.replaceChildren(new Option("Let ZOVA assign one for me", ""));
   for (const creative of creatives) {
     if (creative.rates && required.every((service) => creative.services.includes(service))) {
@@ -259,13 +314,21 @@ function renderCreatives() {
     }
   }
   select.value = [...select.options].some((option) => option.value === previous) ? previous : "";
+  renderDirectory();
 }
 
 fetch("/api/creatives").then(async (response) => {
   if (!response.ok) throw new Error("Could not load creatives. Please refresh the page.");
   creatives = (await response.json()).creatives;
   renderCreatives();
-  renderDirectory();
+  const requestedCreative = new URLSearchParams(location.search).get("creative");
+  const select = document.getElementById("creative");
+  if ([...select.options].some((option) => option.value === requestedCreative)) {
+    select.value = requestedCreative;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  } else {
+    renderDirectory();
+  }
 }).catch((error) => {
   document.getElementById("creativeHelp").textContent = error.message;
   document.getElementById("creativeDirectory").textContent = error.message;
@@ -414,6 +477,7 @@ form.addEventListener("change", (event) => {
   if (event.target.name === "coveragePreference") setMode();
   if (event.target.name === "service") updateEditedPictureField();
   if (["bookingMode", "service"].includes(event.target.name)) renderCreatives();
+  if (event.target.name === "creativeId") renderDirectory();
   if (["creativeId", "bookingMode", "coveragePreference", "attendeesCount", "coverageCount", "durationHours", "packageAttendees", "packageDuration", "service", "packageType", "editType", "contentLength", "contentDuration", "eventType", "editedPictureCount"].includes(event.target.name)) updateEstimate();
 });
 form.addEventListener("input", (event) => {
