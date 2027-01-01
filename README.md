@@ -45,6 +45,7 @@ and admin dashboard live in `assets/brand.css`. Space Grotesk and DM Sans load
 from Google Fonts with system fallbacks. The editorial hero uses graphic frames
 until approved portfolio photography is supplied. Founder and testimonial
 content should only be added when verified material is available.
+The creative and admin dashboard themes are scoped in `assets/dashboard.css`.
 
 ## Booking and price rules
 

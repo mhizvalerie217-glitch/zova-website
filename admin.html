@@ -14,10 +14,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/brand.css">
+<link rel="stylesheet" href="/assets/dashboard.css">
 </head>
-<body class="utility-page">
+<body class="utility-page dashboard-page admin-dashboard">
 <main class="wrap">
-  <header class="top"><a href="/" class="brand">ZOVA</a><div class="controls"><span id="adminIdentity" class="muted"></span><button id="logout" class="btn secondary hidden" type="button">Sign out</button></div></header>
+  <header class="dashboard-header">
+    <div class="top"><a href="/" class="dashboard-brand">ZOVA</a><div class="controls"><span id="adminIdentity" class="muted"></span><button id="logout" class="btn secondary hidden" type="button">Sign out</button></div></div>
+    <p class="dashboard-eyebrow">ZOVA control centre</p>
+    <h1>Admin dashboard</h1>
+    <p class="dashboard-intro">Manage bookings, creatives and the details that keep ZOVA moving.</p>
+  </header>
   <section id="loginPanel" class="panel">
     <h1>Administrator sign in</h1>
     <p class="muted">Use your authorised ZOVA administrator account.</p>
