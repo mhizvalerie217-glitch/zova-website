@@ -17,7 +17,7 @@ module.exports = async function handler(req, res) {
     const packageMode = body.bookingMode === "package";
     const editingMode = body.bookingMode === "editing";
     const requiredServices = editingMode ? ["editing"] : packageMode ? ["photography", "videography"] : (Array.isArray(body.services) ? body.services : []);
-    const selectedRates = await bookingRates(body.creativeId, config, requiredServices);
+    const selectedRates = await bookingRates(body.creativeId, config, requiredServices, body.editedPictureCount);
     const attendees = Number(body.attendeesCount);
     if (packageMode
       && ((body.packageType === "event" && !["Birthday", "Wedding"].includes(body.eventType))
@@ -33,6 +33,7 @@ module.exports = async function handler(req, res) {
       coveragePreference: body.coveragePreference,
       services: body.services,
       editType: body.editType,
+      editedPictureCount: body.editedPictureCount,
     }, { ...DEFAULT_PRICING, ...selectedRates.rates });
     json(res, 200, {
       totalNaira: estimate.total,
@@ -40,6 +41,8 @@ module.exports = async function handler(req, res) {
       coverage: estimate.coverageLabel,
       people: estimate.coveredPeople,
       hours: estimate.hours,
+      editedPictureCount: estimate.editedPictureCount || 0,
+      editedPictureAmount: estimate.editedPictureAmount || 0,
       pricingVersion: config.version,
     });
   } catch (error) {

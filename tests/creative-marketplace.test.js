@@ -121,6 +121,18 @@ test("editing-only creatives can save and quote using only editing rates", async
   } finally { global.fetch = oldFetch; process.env = oldEnv; }
 });
 
+test("existing photographers need a per-picture rate only when edited pictures are requested", async () => {
+  const oldFetch = global.fetch;
+  const oldEnv = { ...process.env };
+  Object.assign(process.env, { SUPABASE_URL: "https://example.test", SUPABASE_SERVICE_ROLE_KEY: "service" });
+  const { photographyEditedPicture, ...oldRates } = rates;
+  global.fetch = async () => new Response(JSON.stringify([{ status: "approved", services: ["photography"], rates: oldRates }]));
+  try {
+    await bookingRates(id, { rates: DEFAULT_PRICING }, ["photography"], 0);
+    await assert.rejects(bookingRates(id, { rates: DEFAULT_PRICING }, ["photography"], 1), /has not set a price per edited picture/);
+  } finally { global.fetch = oldFetch; process.env = oldEnv; }
+});
+
 test("public profiles hide unrelated rates saved by existing creatives", async () => {
   const oldFetch = global.fetch;
   const oldEnv = { ...process.env };

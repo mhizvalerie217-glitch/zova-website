@@ -106,6 +106,7 @@ if (resetToken) {
 const labels = {
   photographyFirstPersonPerHour: "Photography — first person / hour",
   photographyAdditionalPersonPerHour: "Photography — each additional person / hour",
+  photographyEditedPicture: "Photography — price per edited picture (ZOVA-assigned)",
   videographyFirstPersonPerHour: "Videography — first person / hour",
   videographyAdditionalPersonPerHour: "Videography — each additional person / hour",
   transportationAllowance: "Internal transport allowance (not itemised to customers)",
@@ -365,6 +366,7 @@ function renderBooking(booking) {
   } else {
     priceDetails.append(el("div", `Service / package for ${snapshot.hours ?? booking.duration_hours} rounded hour(s): ${money(snapshot.serviceBaseAmount ?? snapshot.serviceAmount)}`));
     priceDetails.append(el("div", `Additional-person coverage: ${money(snapshot.coverageAmount || 0)}`));
+    if (booking.services.includes("photography")) priceDetails.append(el("div", `Edited pictures: ${snapshot.editedPictureCount || 0} · ${money(snapshot.editedPictureAmount || 0)}`));
     priceDetails.append(el("div", `Internal transportation allowance: ${money(snapshot.transportation || 0)} (included in total)`));
   }
   if (snapshot.adminPriceOverride) priceDetails.append(el("div", `Admin-approved total: ${money(snapshot.adminApprovedTotal)}`));

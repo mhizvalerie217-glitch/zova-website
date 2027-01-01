@@ -82,11 +82,16 @@ module.exports = async function handler(req, res) {
     if (isEditing && !["short", "long"].includes(body.editType)) {
       return json(res, 400, { error: "Select short or long video editing." });
     }
+    if (body.editedPictureCount !== undefined
+      && (!Number.isSafeInteger(body.editedPictureCount) || body.editedPictureCount < 0 || body.editedPictureCount > 10000
+        || (body.editedPictureCount > 0 && (isEditing || (bookingMode === "standard" && !services.includes("photography")))))) {
+      return json(res, 400, { error: "Enter a whole number of edited pictures between 0 and 10,000 for a photography booking." });
+    }
 
     const configResult = await supabase("/rest/v1/pricing_config?select=rates,version&id=eq.1&limit=1");
     const config = configResult.data?.[0];
     if (!config) throw new Error("Pricing configuration is not installed.");
-    const selectedRates = await bookingRates(creativeId, config, isEditing ? ["editing"] : bookingMode === "package" ? ["photography", "videography"] : services);
+    const selectedRates = await bookingRates(creativeId, config, isEditing ? ["editing"] : bookingMode === "package" ? ["photography", "videography"] : services, body.editedPictureCount);
     const attendeeCount = Number.isInteger(attendees) && attendees > 0 ? attendees : 1;
     const calculated = calculatePrice({
       bookingMode,
@@ -97,6 +102,7 @@ module.exports = async function handler(req, res) {
       coveragePreference: bookingMode === "package" ? "package" : coverage,
       services: bookingMode === "package" ? ["photography", "videography"] : services,
       editType: body.editType,
+      editedPictureCount: body.editedPictureCount,
     }, { ...DEFAULT_PRICING, ...selectedRates.rates });
     if (creativeId && (!Number.isSafeInteger(body.quotedTotal) || body.quotedTotal !== calculated.total)) {
       return json(res, 409, { error: "The creative's price has changed. Refresh the estimate and try again." });
@@ -126,7 +132,7 @@ module.exports = async function handler(req, res) {
       price_total_naira: calculated.total,
       price_service_naira: calculated.serviceAmount,
       price_transport_naira: calculated.transportation,
-      price_snapshot: { ...calculated, total: calculated.total, rates: selectedRates.rates, creativeRates: selectedRates.creativeRates },
+      price_snapshot: { ...calculated, total: calculated.total, rates: { ...DEFAULT_PRICING, ...selectedRates.rates }, creativeRates: selectedRates.creativeRates },
       pricing_version: config.version,
       creative_id: creativeId,
     };
@@ -174,6 +180,8 @@ module.exports = async function handler(req, res) {
         coverage: calculated.coverageLabel,
         people: calculated.coveredPeople,
         hours: calculated.hours,
+        editedPictureCount: calculated.editedPictureCount || 0,
+        editedPictureAmount: calculated.editedPictureAmount || 0,
       },
       notifications: { customerEmail: customerEmail.status, adminEmail: adminEmail.status, adminWhatsApp: adminWhatsApp.status },
     });

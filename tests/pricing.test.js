@@ -74,6 +74,35 @@ test("video editing has its fixed rate and does not add event transportation", (
   assert.equal(calculatePrice({ bookingMode: "editing", editType: "long" }).total, 15000);
 });
 
+test("edited pictures add the photographer's per-picture charge to standard and package bookings", () => {
+  const rates = { ...DEFAULT_PRICING, photographyEditedPicture: 2000 };
+  const photo = calculatePrice({
+    bookingMode: "standard", services: ["photography"], coverageCount: 1, durationHours: 1, editedPictureCount: 3,
+  }, rates);
+  assert.equal(photo.editedPictureAmount, 6000);
+  assert.equal(photo.total, 29000);
+  const combined = calculatePrice({
+    bookingMode: "standard", services: ["photography", "videography"], coverageCount: 1, durationHours: 1, editedPictureCount: 3,
+  }, rates);
+  assert.equal(combined.total, 39000);
+  const pack = calculatePrice({
+    bookingMode: "package", packageType: "event", attendeeCount: 2, durationHours: 4, editedPictureCount: 3,
+  }, rates);
+  assert.equal(pack.serviceBaseAmount, 80000);
+  assert.equal(pack.total, 101000);
+  assert.equal(calculatePrice({ bookingMode: "standard", services: ["photography"], coverageCount: 1, durationHours: 1, editedPictureCount: 2 }).total, 36600);
+});
+
+test("edited-picture counts must be valid and require photography", () => {
+  const input = { bookingMode: "standard", services: ["photography"], coverageCount: 1, durationHours: 1 };
+  for (const editedPictureCount of [-1, 0.5, 10001, "2", null]) {
+    assert.throws(() => calculatePrice({ ...input, editedPictureCount }), /whole number of edited pictures/);
+  }
+  assert.equal(calculatePrice({ ...input, editedPictureCount: 0 }).total, 23000);
+  assert.throws(() => calculatePrice({ ...input, services: ["videography"], editedPictureCount: 1 }), /photography booking/);
+  assert.throws(() => calculatePrice({ bookingMode: "editing", editType: "short", editedPictureCount: 1 }), /photography booking/);
+});
+
 test("coverage categories use the requested attendee-count boundaries", () => {
   assert.equal(coverageCategory(1, false), "Single-person");
   assert.equal(coverageCategory(2, false), "Couple");
