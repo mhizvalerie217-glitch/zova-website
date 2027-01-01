@@ -83,6 +83,10 @@ test("booking endpoint recalculates and atomically saves the server price and ac
     const target = String(url);
     if (target.includes("consume_rate_limit")) return new Response("true", { status: 200 });
     if (target.includes("pricing_config")) return new Response(JSON.stringify([{ rates: DEFAULT_PRICING, version: 1 }]), { status: 200 });
+    if (target.includes("creative_profiles")) {
+      const { rateKeys } = require("../lib/creative-rates");
+      return new Response(JSON.stringify([{ status: "approved", services: ["photography"], rates: Object.fromEntries(rateKeys.map((key) => [key, DEFAULT_PRICING[key]])) }]));
+    }
     if (target.includes("create_booking_request")) {
       savedRequest = JSON.parse(options.body);
       return new Response(JSON.stringify({ id: "booking-id", reference: savedRequest.p_booking.reference }), { status: 200 });
@@ -109,6 +113,7 @@ test("booking endpoint recalculates and atomically saves the server price and ac
         coverageCount: 1,
         services: ["photography"],
         creativeId: "11111111-1111-4111-8111-111111111111",
+        quotedTotal: 23000,
       },
     }, res);
 

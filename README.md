@@ -87,7 +87,8 @@ payment attempt is pending and after a payment has been received.
    `202612280002_full_payment.sql`, and
    `202612280003_delivery_disputes_payouts.sql`,
    `202612290001_optional_creative.sql`, and
-   `202612290002_creative_profile_photos.sql`.
+   `202612290002_creative_profile_photos.sql`, and
+   `202701010001_creative_marketplace.sql`.
    The delivery migration creates the private evidence bucket and restricted
    workflow/payout tables. The profile photo migration creates a public photo
    bucket: approved creatives can upload a photo, and its URL is public even
@@ -107,14 +108,22 @@ uploaded as JPEGs.
    Password recovery links landing on the homepage are forwarded to the admin
    password setup page. After setting a password, administrators sign in normally.
 
-For staging, apply all four migrations in order, enable Supabase email signup
+For staging, apply all migrations in order, enable Supabase email signup
 and confirmation, and
 allow the deployed `/creative.html` URL in the Auth redirect allowlist.
 Creatives register and confirm their email, sign in, and submit a profile for
 admin review. Only approved profiles appear in the booking form. The selected
 creative is checked and assigned atomically when the booking is created.
-Existing bookings remain unassigned. The existing price calculation is still
-platform-wide; creative-specific pricing and content-creation bookings are not
+Existing bookings remain unassigned. After approval, creatives must save rates
+before customers can select them for a booking. Their rates determine the quote
+for their selected services; event bookings also include the platform transport
+allowance, and packages cover four hours before extra-hour rates apply. When
+ZOVA assigns a creative later, platform rates remain in effect. Quotes are
+recalculated at submission, and existing booking rate snapshots are preserved.
+Creatives can add up to ten public HTTPS image links as their portfolio; applicants
+can include links for admin vetting. Clients can publish one review per completed
+booking through their private tracking link, and a five-star review earns a badge.
+Review text and the customer name are public. Content-creation bookings are not
 implemented. Creatives submit a Nigerian bank code and account number; Paystack
 resolves the account and registers a transfer recipient. ZOVA must approve the
 recipient before it can receive payouts.

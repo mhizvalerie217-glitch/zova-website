@@ -15,6 +15,7 @@ test("creative forms finish successfully after the browser clears currentTarget"
       listeners: {}, textContent: "", className: "",
       classList: { add() {}, remove() {}, toggle() {} },
       removeAttribute() {},
+      append() {},
       addEventListener(type, handler) { this.listeners[type] = handler; },
       reset() { this.wasReset = true; },
     });
@@ -22,7 +23,7 @@ test("creative forms finish successfully after the browser clears currentTarget"
   };
   const requests = [];
   const context = {
-    document: { getElementById: node },
+    document: { getElementById: node, createElement: () => ({ append() {} }) },
     location: { hash: "" },
     FormData: class { get() { return "test"; } },
     fetch: async (url, options = {}) => {

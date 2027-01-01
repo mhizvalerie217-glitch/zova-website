@@ -1,6 +1,7 @@
 "use strict";
 
 const { calculatePrice, DEFAULT_PRICING } = require("../lib/pricing");
+const { bookingRates } = require("../lib/creative-rates");
 const { errorResponse, json, method, rateLimit, supabase } = require("../lib/server");
 
 module.exports = async function handler(req, res) {
@@ -15,6 +16,8 @@ module.exports = async function handler(req, res) {
     if (!config) throw new Error("Pricing configuration is not installed.");
     const packageMode = body.bookingMode === "package";
     const editingMode = body.bookingMode === "editing";
+    const requiredServices = editingMode ? ["editing"] : packageMode ? ["photography", "videography"] : (Array.isArray(body.services) ? body.services : []);
+    const selectedRates = await bookingRates(body.creativeId, config, requiredServices);
     const attendees = Number(body.attendeesCount);
     if (packageMode
       && ((body.packageType === "event" && !["Birthday", "Wedding"].includes(body.eventType))
@@ -30,7 +33,7 @@ module.exports = async function handler(req, res) {
       coveragePreference: body.coveragePreference,
       services: body.services,
       editType: body.editType,
-    }, { ...DEFAULT_PRICING, ...config.rates });
+    }, { ...DEFAULT_PRICING, ...selectedRates.rates });
     json(res, 200, {
       totalNaira: estimate.total,
       service: estimate.serviceLabel,

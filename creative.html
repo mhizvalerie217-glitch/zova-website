@@ -18,8 +18,7 @@ body{margin:0;background:#eee7f7;color:#21172b;font:16px/1.5 system-ui,sans-seri
 <p>Register, confirm your email and submit your profile for administrator review.</p>
 <section class="panel application">
   <h2>Apply to be a ZOVA creative</h2>
-  <p>For vetting, email your creative portfolio and include your full name and email address. Use the subject <strong>APPLICATION TO BE A CREATIVE</strong>.</p>
-  <a href="mailto:thezovaedits@gmail.com?subject=APPLICATION%20TO%20BE%20A%20CREATIVE">Email your application to thezovaedits@gmail.com</a>
+  <p>Confirm your email, then submit your services and portfolio links for ZOVA to review. No email needs to be added to the code.</p>
 </section>
 <p id="message" aria-live="polite"></p>
 <section class="panel" id="auth">
@@ -40,7 +39,15 @@ body{margin:0;background:#eee7f7;color:#21172b;font:16px/1.5 system-ui,sans-seri
       <label><input type="checkbox" name="services" value="editing"> Video editing</label>
       <label><input type="checkbox" name="services" value="content_creation"> Content creation</label>
     </fieldset>
+    <label>Portfolio image links (HTTPS, one per line; optional) <textarea name="portfolio" rows="4" maxlength="20480"></textarea></label>
     <button type="submit">Submit profile</button>
+  </form>
+  <form id="detailsForm" class="hidden">
+    <h2>Rates and portfolio</h2>
+    <p>Save your rates to become available for direct selection. Enter whole naira amounts. Packages cover the first 4 hours. ZOVA adds its transport allowance to event bookings. Your rates determine quotes when a customer selects you.</p>
+    <div id="rateFields"></div>
+    <label>Portfolio image links (HTTPS, one per line, up to 10) <textarea name="portfolio" rows="5" maxlength="20480"></textarea></label>
+    <button type="submit">Save rates and portfolio</button>
   </form>
   <form id="photoForm" class="hidden">
     <h2>Profile picture</h2>
@@ -66,6 +73,25 @@ body{margin:0;background:#eee7f7;color:#21172b;font:16px/1.5 system-ui,sans-seri
 <script>
 if (location.hash) history.replaceState(null, "", location.pathname + location.search);
 const message = document.getElementById("message");
+const rateLabels = {
+  photographyFirstPersonPerHour: "Photography: first person per hour",
+  photographyAdditionalPersonPerHour: "Photography: each additional person per hour",
+  videographyFirstPersonPerHour: "Videography: first person per hour",
+  videographyAdditionalPersonPerHour: "Videography: each additional person per hour",
+  eventPackageBase: "Birthday / wedding package: first 4 hours",
+  eventPackageAdditionalHour: "Birthday / wedding: additional hour",
+  romanticPackageBase: "Proposal / romantic date: first 4 hours",
+  romanticPackageAdditionalHour: "Proposal / romantic date: additional hour",
+  shortEdit: "Short video edit", longEdit: "Long video edit"
+};
+for (const [key, text] of Object.entries(rateLabels)) {
+  const label = document.createElement("label");
+  label.textContent = `${text} (₦) `;
+  const input = document.createElement("input");
+  input.type = "number"; input.name = key; input.required = true; input.min = "0"; input.max = "100000000"; input.step = "1";
+  label.append(input); document.getElementById("rateFields").append(label);
+}
+function portfolioLines(value) { return value.split("\n").map((line) => line.trim()).filter(Boolean); }
 function showMessage(text, error = false) { message.textContent = text; message.className = error ? "error" : ""; }
 async function api(options = {}, url = "/api/creatives") {
   const response = await fetch(url, options);
@@ -82,6 +108,12 @@ async function loadAccount() {
     document.getElementById("payoutPanel").classList.toggle("hidden", result.profile?.status !== "approved");
     document.getElementById("profileForm").classList.toggle("hidden", Boolean(result.profile));
     document.getElementById("photoForm").classList.toggle("hidden", result.profile?.status !== "approved");
+    const detailsForm = document.getElementById("detailsForm");
+    detailsForm.classList.toggle("hidden", result.profile?.status !== "approved");
+    if (result.profile?.status === "approved") {
+      for (const key of Object.keys(rateLabels)) detailsForm.elements[key].value = result.profile.rates?.[key] ?? "";
+      detailsForm.elements.portfolio.value = (result.profile.portfolio || []).join("\n");
+    }
     const photo = document.getElementById("profilePhoto");
     photo.classList.toggle("hidden", !result.profile?.photo_url);
     if (result.profile?.photo_url) photo.src = result.profile.photo_url;
@@ -188,10 +220,21 @@ document.getElementById("profileForm").addEventListener("submit", async (event) 
   const data = new FormData(event.currentTarget);
   try {
     const result = await api({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-      action: "apply", displayName: data.get("displayName"), services: data.getAll("services"),
+      action: "apply", displayName: data.get("displayName"), services: data.getAll("services"), portfolio: portfolioLines(data.get("portfolio")),
     }) });
     showMessage(result.message);
     await loadAccount();
+  } catch (error) { showMessage(error.message, true); }
+});
+document.getElementById("detailsForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = new FormData(event.currentTarget);
+  const rates = Object.fromEntries(Object.keys(rateLabels).map((key) => [key, Number(data.get(key))]));
+  try {
+    const result = await api({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      action: "profile_details", rates, portfolio: portfolioLines(data.get("portfolio")),
+    }) });
+    showMessage(result.message);
   } catch (error) { showMessage(error.message, true); }
 });
 document.getElementById("photoForm").addEventListener("submit", async (event) => {

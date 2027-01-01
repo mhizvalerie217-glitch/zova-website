@@ -32,9 +32,8 @@ test("booking homepage presents the four creative services in separate visual fr
   assert.equal((html.match(/class="visual-frame visual-/g) || []).length, 4);
 });
 
-test("creative page explains the email application and vetting subject", () => {
+test("creative page explains the online application and approval", () => {
   const html = fs.readFileSync(path.join(__dirname, "../creative.html"), "utf8");
-  assert.match(html, /creative portfolio and include your full name and email address/);
-  assert.match(html, /APPLICATION TO BE A CREATIVE/);
-  assert.match(html, /mailto:thezovaedits@gmail\.com\?subject=APPLICATION%20TO%20BE%20A%20CREATIVE/);
+  assert.match(html, /submit your services and portfolio links for ZOVA to review/);
+  assert.match(html, /administrator review/);
 });

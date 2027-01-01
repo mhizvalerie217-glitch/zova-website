@@ -1,6 +1,7 @@
 "use strict";
 
 const { calculatePrice, DEFAULT_PRICING } = require("../lib/pricing");
+const { bookingRates } = require("../lib/creative-rates");
 const { appUrl, notifyEmail, notifyWhatsApp } = require("../lib/notifications");
 const { env, errorResponse, json, method, randomToken, rateLimit, supabase } = require("../lib/server");
 
@@ -85,6 +86,7 @@ module.exports = async function handler(req, res) {
     const configResult = await supabase("/rest/v1/pricing_config?select=rates,version&id=eq.1&limit=1");
     const config = configResult.data?.[0];
     if (!config) throw new Error("Pricing configuration is not installed.");
+    const selectedRates = await bookingRates(creativeId, config, isEditing ? ["editing"] : bookingMode === "package" ? ["photography", "videography"] : services);
     const attendeeCount = Number.isInteger(attendees) && attendees > 0 ? attendees : 1;
     const calculated = calculatePrice({
       bookingMode,
@@ -95,7 +97,10 @@ module.exports = async function handler(req, res) {
       coveragePreference: bookingMode === "package" ? "package" : coverage,
       services: bookingMode === "package" ? ["photography", "videography"] : services,
       editType: body.editType,
-    }, { ...DEFAULT_PRICING, ...config.rates });
+    }, { ...DEFAULT_PRICING, ...selectedRates.rates });
+    if (creativeId && (!Number.isSafeInteger(body.quotedTotal) || body.quotedTotal !== calculated.total)) {
+      return json(res, 409, { error: "The creative's price has changed. Refresh the estimate and try again." });
+    }
 
     const { token, digest } = randomToken();
     const reference = `ZV-${Date.now().toString(36).toUpperCase()}-${require("node:crypto").randomBytes(3).toString("hex").toUpperCase()}`;
@@ -121,7 +126,7 @@ module.exports = async function handler(req, res) {
       price_total_naira: calculated.total,
       price_service_naira: calculated.serviceAmount,
       price_transport_naira: calculated.transportation,
-      price_snapshot: { ...calculated, total: calculated.total, rates: config.rates },
+      price_snapshot: { ...calculated, total: calculated.total, rates: selectedRates.rates, creativeRates: selectedRates.creativeRates },
       pricing_version: config.version,
       creative_id: creativeId,
     };
@@ -136,7 +141,7 @@ module.exports = async function handler(req, res) {
         }),
       });
     } catch (error) {
-      if (creativeId && error.providerCode === "P0001" && ["Creative is not available", "Creative does not offer the selected services"].includes(error.message)) {
+      if (creativeId && error.providerCode === "P0001" && ["Creative is not available", "Creative does not offer the selected services", "Creative rates have changed"].includes(error.message)) {
         throw Object.assign(new Error("This creative is no longer available for the selected services. Please choose another."), { status: 409 });
       }
       throw error;
