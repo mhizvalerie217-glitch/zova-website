@@ -58,7 +58,7 @@ async function load() {
       }
       rates.append(list, node("p", "Event quotes also include ZOVA's transport allowance. Final quotes depend on your booking details."));
     } else rates.append(node("p", "Rates not yet available."));
-    const book = node("a", "Book with ZOVA →"); book.href = "/#booking"; rates.append(book); root.append(rates);
+    const book = node("a", "Book with this creative →"); book.href = `/?creative=${encodeURIComponent(id)}#booking`; rates.append(book); root.append(rates);
     const section = node("section"); section.className = "panel"; section.append(node("h2", "Client reviews"));
     if (!reviews.length) section.append(node("p", "No reviews yet."));
     for (const review of reviews) {
