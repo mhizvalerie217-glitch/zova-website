@@ -134,8 +134,8 @@ a.visual-frame:focus-visible { outline: 3px solid var(--deep); }
 .zovaSite .service:nth-child(3n + 2) .service-icon { background: #fff0c9; color: var(--deep); }
 .zovaSite .service:nth-child(3n) .service-icon { background: #ffe4df; color: var(--deep); }
 .zovaSite .creative-avatar {
-  font: 700 1.25rem var(--heading-font);
-  background: var(--yellow); color: var(--deep); border: 0; border-radius: 50%;
+  font: 700 2rem var(--heading-font);
+  background: var(--yellow); color: var(--deep); border: 0; border-radius: 12px;
 }
 .zovaSite .step {
   border: 1px solid var(--line); border-radius: 22px;
