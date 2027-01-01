@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Creative profile — ZOVA</title>
+<link rel="stylesheet" href="/assets/brand.css">
+<style>
+body{background:#faf7ff;color:#21172b;font:16px/1.5 system-ui,sans-serif}.wrap{max-width:900px;margin:40px auto;padding:0 20px}.panel{background:white;border:1px solid #e8def4;border-radius:20px;padding:24px;margin:24px 0}.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.gallery img{width:100%;height:220px;object-fit:cover;border-radius:12px}a{color:#5b2b91}li{margin:6px 0}
+</style>
+</head>
+<body class="utility-page"><main class="wrap">
+<a href="/#discover">← All creatives</a>
+<div id="profile" aria-live="polite">Loading profile…</div>
+</main>
+<script>
+const root = document.getElementById("profile");
+function node(tag, text) { const result = document.createElement(tag); if (text !== undefined) result.textContent = text; return result; }
+const labels = {
+  photographyFirstPersonPerHour: "Photography: first person / hour",
+  photographyAdditionalPersonPerHour: "Photography: additional person / hour",
+  videographyFirstPersonPerHour: "Videography: first person / hour",
+  videographyAdditionalPersonPerHour: "Videography: additional person / hour",
+  eventPackageBase: "Birthday / wedding: first 4 hours",
+  eventPackageAdditionalHour: "Birthday / wedding: additional hour",
+  romanticPackageBase: "Proposal / romantic date: first 4 hours",
+  romanticPackageAdditionalHour: "Proposal / romantic date: additional hour",
+  shortEdit: "Short video edit", longEdit: "Long video edit"
+};
+async function load() {
+  try {
+    const id = new URLSearchParams(location.search).get("id");
+    const response = await fetch(`/api/creatives?id=${encodeURIComponent(id || "")}`);
+    const data = await response.json();
+    if (!response.ok || !data.profile) throw new Error(data.error || "Creative not found.");
+    const { profile, reviews } = data;
+    root.replaceChildren(node("h1", profile.display_name), node("p", "✓ ZOVA approved"));
+    if (profile.has_five_star) root.append(node("p", "★ Five-star review"));
+    root.append(node("p", profile.services.join(" · ")));
+    if (profile.photo_url) { const img = node("img"); img.src = profile.photo_url; img.alt = profile.display_name; img.width = 120; root.append(img); }
+    const portfolio = node("section"); portfolio.className = "panel"; portfolio.append(node("h2", "Portfolio"));
+    const gallery = node("div"); gallery.className = "gallery";
+    for (const url of profile.portfolio || []) {
+      try {
+        if (new URL(url).protocol !== "https:") continue;
+        const img = node("img"); img.src = url; img.alt = `Work by ${profile.display_name}`; img.loading = "lazy"; gallery.append(img);
+      } catch { }
+    }
+    if (!gallery.children.length) gallery.append(node("p", "No portfolio images yet."));
+    portfolio.append(gallery); root.append(portfolio);
+    const rates = node("section"); rates.className = "panel"; rates.append(node("h2", "Rates"));
+    if (profile.rates) {
+      const list = node("ul");
+      for (const [key, label] of Object.entries(labels)) {
+        if (Number.isSafeInteger(profile.rates[key])) list.append(node("li", `${label}: ₦${profile.rates[key].toLocaleString("en-NG")}`));
+      }
+      rates.append(list, node("p", "Event quotes also include ZOVA's transport allowance. Final quotes depend on your booking details."));
+    } else rates.append(node("p", "Rates not yet available."));
+    const book = node("a", "Book with ZOVA →"); book.href = "/#booking"; rates.append(book); root.append(rates);
+    const section = node("section"); section.className = "panel"; section.append(node("h2", "Client reviews"));
+    if (!reviews.length) section.append(node("p", "No reviews yet."));
+    for (const review of reviews) {
+      const article = node("article"); article.append(node("h3", `${review.rating} / 5 · ${review.reviewer_name}`), node("p", review.body)); section.append(article);
+    }
+    section.append(node("p", "Clients can leave a review from their private booking tracker after completion."));
+    root.append(section);
+  } catch (error) { root.textContent = error.message; }
+}
+load();
+</script>
+</body>
+</html>

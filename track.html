@@ -184,6 +184,28 @@ function render(result) {
     messages.append(item);
   });
   state.append(messages);
+  if (booking.creative && ["completed", "payout_eligible", "payout_released"].includes(booking.status)) {
+    const review = element("form");
+    const rating = element("select");
+    rating.required = true;
+    for (let i = 1; i <= 5; i++) rating.add(new Option(`${i} star${i === 1 ? "" : "s"}`, String(i)));
+    const text = element("textarea"); text.required = true; text.maxLength = 2000;
+    const submit = element("button", "Publish review", "btn"); submit.type = "submit";
+    const feedback = element("p");
+    review.append(element("h3", `Review ${booking.creative.display_name}`), element("p", "Your name and review will appear publicly. One review per booking."),
+      element("label", "Rating "), rating, element("label", " Your review "), text, submit, feedback);
+    review.addEventListener("submit", async (event) => {
+      event.preventDefault(); submit.disabled = true;
+      try {
+        const response = await fetch("/api/creatives", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "review", token, rating: Number(rating.value), review: text.value }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not publish review.");
+        review.replaceChildren(element("p", result.message));
+      } catch (error) { feedback.textContent = error.message; submit.disabled = false; }
+    });
+    state.append(review);
+  }
   if (booking.status === "awaiting_customer_confirmation") {
     const evidenceSection = element("section");
     evidenceSection.append(element("h3", "Delivery evidence"));

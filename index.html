@@ -108,7 +108,7 @@ body.entry-open{overflow:hidden}
 <label class="mode-choice"><input type="radio" name="bookingMode" value="package"><strong>Special full package</strong><small>Full-event photo + video package for selected occasions.</small></label>
 <label class="mode-choice"><input type="radio" name="bookingMode" value="editing"><strong>Video editing</strong><small>Request a short vlog or long video edit.</small></label>
 </div></div>
-<div class="field"><label for="creative">Choose a creative (optional)</label><select id="creative" name="creativeId"><option value="">Let ZOVA assign one for me</option></select><div class="inline-help" id="creativeHelp">Pick someone, or leave this and ZOVA will assign a creative.</div></div>
+<div class="field"><label for="creative">Choose a creative (optional)</label><select id="creative" name="creativeId"><option value="">Let ZOVA assign one for me</option></select><div class="inline-help" id="creativeHelp">Select a creative for their rates, or let ZOVA assign one at platform rates.</div></div>
 <div class="field"><label for="name">Your full name *</label><input id="name" name="name" autocomplete="name" required placeholder="Enter your name"></div>
 <div class="two"><div class="field"><label for="email">Your email address *</label><input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"></div><div class="field"><label for="phone">Phone number *</label><input id="phone" name="phone" type="tel" autocomplete="tel" required placeholder="+234..."></div></div>
 <div class="field"><label for="event">What is the occasion? *</label><select id="event" name="eventType" required><option value="">Choose an occasion</option><option>Birthday</option><option>Wedding</option><option>Proposal</option><option>Romantic date</option><option>Dinner date</option><option>Graduation</option><option>Corporate event</option><option>Concert / Party</option><option>Beach party</option><option>Yacht party</option><option>Vacation / Outing</option><option>Personal lifestyle content</option><option>Video editing</option><option>Other</option></select></div>
@@ -122,11 +122,11 @@ body.entry-open{overflow:hidden}
 <div class="field"><label for="duration">Booking duration in hours *</label><input id="duration" name="durationHours" type="number" min="1" max="48" step="0.5" value="1"><div class="inline-help">Partial hours are rounded up to the next full hour. Overnight events are supported.</div></div>
 </div>
 <div class="conditional" data-mode="package">
-<div class="field"><label for="packageType">Select full-event package *</label><select id="packageType" name="packageType"><option value="">Choose a package</option><option value="event">Birthday / wedding — ₦80,000 for up to 4 hours</option><option value="romantic">Proposal / romantic date — ₦40,000 for up to 4 hours</option></select><div class="inline-help">Both packages include full-event photography and videography. Extra hours are rounded up; transport is included in the total.</div></div>
+<div class="field"><label for="packageType">Select full-event package *</label><select id="packageType" name="packageType"><option value="">Choose a package</option><option value="event">Birthday / wedding</option><option value="romantic">Proposal / romantic date</option></select><div class="inline-help">Both packages include full-event photography and videography. Extra hours are rounded up; transport is included in the total.</div></div>
 <div class="two"><div class="field"><label for="packageAttendees">How many people will attend? *</label><input id="packageAttendees" name="packageAttendees" type="number" min="1" step="1" value="2"></div><div class="field"><label for="packageDuration">Booking duration in hours *</label><input id="packageDuration" name="packageDuration" type="number" min="1" max="48" step="0.5" value="4"><div class="inline-help">First 4 hours are included; additional time is charged per hour.</div></div></div>
 </div>
 <div class="conditional" data-mode="editing">
-<div class="field"><label for="editType">Video length *</label><select id="editType" name="editType"><option value="">Choose edit length</option><option value="short">Short vlog, 30 seconds to 2 minutes — ₦8,000</option><option value="long">Long vlog or YouTube video, over 2 minutes — ₦15,000</option></select><div class="inline-help">Editing is a separate fixed-price service and does not include event coverage.</div></div>
+<div class="field"><label for="editType">Video length *</label><select id="editType" name="editType"><option value="">Choose edit length</option><option value="short">Short vlog, 30 seconds to 2 minutes</option><option value="long">Long vlog or YouTube video, over 2 minutes</option></select><div class="inline-help">Editing is a separate fixed-price service and does not include event coverage.</div></div>
 </div>
 <div class="conditional event-details active" data-mode="standard package">
 <div class="two"><div class="field"><label for="eventStart">Event date and start time *</label><input id="eventStart" name="eventStart" type="datetime-local"></div><div class="field"><label for="location">Event location in Lagos *</label><input id="location" name="location" placeholder="Venue, street or area in Lagos"></div></div>
@@ -189,6 +189,7 @@ const submitButton = document.getElementById("submitBooking");
 const resultBox = document.getElementById("bookingResult");
 let estimateVersion = 0;
 let estimateTimer = null;
+let estimatedTotal = null;
 let creatives = [];
 
 function renderDirectory() {
@@ -226,9 +227,14 @@ function renderDirectory() {
     const labels = { photography: "Photography", videography: "Videography", editing: "Video editing", content_creation: "Content creation" };
     services.textContent = creative.services.map((service) => labels[service] || service).join(" · ");
     const link = document.createElement("a");
-    link.href = "#booking";
-    link.textContent = "View booking options →";
+    link.href = `/profile.html?id=${encodeURIComponent(creative.user_id)}`;
+    link.textContent = "View profile →";
     card.append(avatar, title, badge, services, link);
+    if (creative.has_five_star) {
+      const performance = document.createElement("p");
+      performance.textContent = "★ Five-star review";
+      card.insertBefore(performance, link);
+    }
     directory.append(card);
   }
 }
@@ -241,7 +247,7 @@ function renderCreatives() {
       : [...form.querySelectorAll('input[name="service"]:checked')].map((item) => item.value);
   select.replaceChildren(new Option("Let ZOVA assign one for me", ""));
   for (const creative of creatives) {
-    if (required.every((service) => creative.services.includes(service))) {
+    if (creative.rates && required.every((service) => creative.services.includes(service))) {
       select.add(new Option(`${creative.display_name} — ${creative.services.join(", ")}`, creative.user_id));
     }
   }
@@ -328,7 +334,9 @@ function estimatePayload() {
 
 function updateEstimate() {
   clearTimeout(estimateTimer);
+  estimatedTotal = null;
   const payload = estimatePayload();
+  if (payload) payload.creativeId = document.getElementById("creative").value;
   const requestId = ++estimateVersion;
   if (!payload) {
     estimate.replaceChildren(document.createTextNode("Choose your service, coverage and duration to see your price."));
@@ -359,6 +367,7 @@ function updateEstimate() {
       note.className = "small";
       note.textContent = "Internal transportation is included in this total, not shown as a separate charge.";
       estimate.replaceChildren(heading, list, total, note);
+      estimatedTotal = value.totalNaira;
       submitButton.disabled = false;
     } catch (error) {
       if (requestId !== estimateVersion) return;
@@ -372,7 +381,7 @@ form.addEventListener("change", (event) => {
   if (event.target.name === "bookingMode") setMode();
   if (event.target.name === "coveragePreference") setMode();
   if (["bookingMode", "service"].includes(event.target.name)) renderCreatives();
-  if (["bookingMode", "coveragePreference", "attendeesCount", "coverageCount", "durationHours", "packageAttendees", "packageDuration", "service", "packageType", "editType", "eventType"].includes(event.target.name)) updateEstimate();
+  if (["creativeId", "bookingMode", "coveragePreference", "attendeesCount", "coverageCount", "durationHours", "packageAttendees", "packageDuration", "service", "packageType", "editType", "eventType"].includes(event.target.name)) updateEstimate();
 });
 form.addEventListener("input", (event) => {
   if (["attendeesCount", "coverageCount", "durationHours", "packageAttendees", "packageDuration"].includes(event.target.name)) updateEstimate();
@@ -390,6 +399,7 @@ form.addEventListener("submit", async (event) => {
   const payload = {
     bookingMode: mode,
     creativeId: data.get("creativeId"),
+    quotedTotal: estimatedTotal,
     name: data.get("name"),
     email: data.get("email"),
     phone: data.get("phone"),

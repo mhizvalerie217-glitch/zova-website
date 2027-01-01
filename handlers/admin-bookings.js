@@ -140,6 +140,9 @@ async function assignCreative(booking, creativeId, user) {
   if (typeof creativeId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(creativeId)) {
     throw Object.assign(new Error("Select an approved creative."), { status: 400 });
   }
+  if (booking.price_snapshot?.creativeRates && booking.creative_id !== creativeId) {
+    throw Object.assign(new Error("This booking was quoted using another creative's rates. Request a new booking to change creative."), { status: 409 });
+  }
   const profile = await supabase(`/rest/v1/creative_profiles?select=services,status&user_id=eq.${encodeURIComponent(creativeId)}&limit=1`);
   const creative = profile.data?.[0];
   if (!creative || creative.status !== "approved" || booking.services.some((service) => !creative.services.includes(service))) {
@@ -252,6 +255,8 @@ async function updateDetails(booking, changes) {
     }
     const configResult = await supabase("/rest/v1/pricing_config?select=rates,version&id=eq.1&limit=1");
     const config = configResult.data?.[0];
+    const rates = booking.price_snapshot?.creativeRates
+      ? booking.price_snapshot.rates : (config?.rates || DEFAULT_PRICING);
     const amount = calculatePrice({
       bookingMode: next.booking_mode,
       packageType: next.package_type,
@@ -263,13 +268,13 @@ async function updateDetails(booking, changes) {
       coveragePreference: next.coverage_preference,
       services: next.services,
       editType: next.edit_type,
-    }, { ...DEFAULT_PRICING, ...(config?.rates || {}) });
+    }, { ...DEFAULT_PRICING, ...rates });
     Object.assign(updates, {
       price_total_naira: amount.total,
       price_service_naira: amount.serviceAmount,
       price_transport_naira: amount.transportation,
       coverage_category: amount.coverageLabel,
-      price_snapshot: { ...amount, rates: config?.rates || DEFAULT_PRICING, adminEditedAt: new Date().toISOString() },
+      price_snapshot: { ...amount, rates, creativeRates: booking.price_snapshot?.creativeRates || null, adminEditedAt: new Date().toISOString() },
       pricing_version: config?.version || booking.pricing_version,
     });
   }

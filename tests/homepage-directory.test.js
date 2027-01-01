@@ -26,14 +26,14 @@ function render(creatives) {
 }
 
 test("homepage directory shows approved creative information as text", () => {
-  const directory = render([{ display_name: "<Test Creative>", services: ["photography", "editing"] }]);
+  const directory = render([{ user_id: "creative-id", display_name: "<Test Creative>", services: ["photography", "editing"] }]);
   const card = directory.children[0];
   assert.equal(card.tag, "article");
   assert.equal(card.children[1].textContent, "<Test Creative>");
   assert.equal(card.children[2].textContent, "✓ Verified · ZOVA approved");
   assert.equal(card.children[2].title, "Approved by ZOVA");
   assert.equal(card.children[3].textContent, "Photography · Video editing");
-  assert.equal(card.children[4].href, "#booking");
+  assert.equal(card.children[4].href, "/profile.html?id=creative-id");
 });
 
 test("directory displays an uploaded picture and falls back to the initial if it fails", () => {

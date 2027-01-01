@@ -2,9 +2,24 @@
 
 const { assertSameOrigin, clearCookie, cookie, env, errorResponse, json, method, parseCookies, rateLimit, supabase } = require("../lib/server");
 const { notifyEmail } = require("../lib/notifications");
+const { validRates } = require("../lib/creative-rates");
+const { createHash } = require("node:crypto");
 
 const services = new Set(["photography", "videography", "editing", "content_creation"]);
 const maxPhotoBytes = 1024 * 1024;
+
+function validatePortfolio(value) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 10) return null;
+  for (const item of value) {
+    if (typeof item !== "string" || item.length > 2048) return null;
+    try {
+      const url = new URL(item);
+      if (url.protocol !== "https:" || url.username || url.password) return null;
+    } catch { return null; }
+  }
+  return value;
+}
 
 function photoUrl(path, updatedAt) {
   if (!path) return null;
@@ -27,17 +42,27 @@ module.exports = async function handler(req, res) {
   if (method(req, res, ["GET", "POST", "DELETE"])) return;
   try {
     if (req.method === "GET" && req.query?.mine !== "1") {
-      const result = await supabase("/rest/v1/creative_profiles?select=user_id,display_name,services,photo_path,photo_updated_at&status=eq.approved&order=display_name.asc");
-      return json(res, 200, { creatives: (result.data || []).map(({ photo_path, photo_updated_at, ...profile }) => ({
-        ...profile, photo_url: photoUrl(photo_path, photo_updated_at),
+      const id = req.query?.id;
+      if (id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return json(res, 400, { error: "Invalid creative." });
+      const result = await supabase(`/rest/v1/creative_profiles?select=user_id,display_name,services,photo_path,photo_updated_at,rates,portfolio,creative_reviews(rating)&status=eq.approved&creative_reviews.rating=eq.5&creative_reviews.limit=1${id ? `&user_id=eq.${encodeURIComponent(id)}` : ""}&order=display_name.asc`);
+      if (id) {
+        const profile = result.data?.[0];
+        if (!profile) return json(res, 404, { error: "Creative not found." });
+        const reviews = await supabase(`/rest/v1/creative_reviews?select=reviewer_name,rating,body,created_at&creative_id=eq.${encodeURIComponent(id)}&order=created_at.desc`);
+        const { photo_path, photo_updated_at, creative_reviews, ...publicProfile } = profile;
+        return json(res, 200, { profile: { ...publicProfile, has_five_star: Boolean(creative_reviews?.length), photo_url: photoUrl(photo_path, photo_updated_at) }, reviews: reviews.data || [] });
+      }
+      return json(res, 200, { creatives: (result.data || []).map(({ photo_path, photo_updated_at, creative_reviews, ...profile }) => ({
+        ...profile, has_five_star: (creative_reviews || []).some((review) => review.rating === 5), photo_url: photoUrl(photo_path, photo_updated_at),
       })) });
     }
     if (req.method === "GET") {
       const user = await identity(req);
-      const result = await supabase(`/rest/v1/creative_profiles?select=display_name,services,status,photo_path,photo_updated_at,payout_bank_name,payout_account_last4,paystack_recipient_code,pending_paystack_recipient_code&user_id=eq.${encodeURIComponent(user.id)}&limit=1`);
+      const result = await supabase(`/rest/v1/creative_profiles?select=display_name,services,status,photo_path,photo_updated_at,rates,portfolio,payout_bank_name,payout_account_last4,paystack_recipient_code,pending_paystack_recipient_code&user_id=eq.${encodeURIComponent(user.id)}&limit=1`);
       const profile = result.data?.[0];
       return json(res, 200, { email: user.email, profile: profile ? {
         display_name: profile.display_name, services: profile.services, status: profile.status,
+        rates: profile.rates, portfolio: profile.portfolio,
         photo_url: photoUrl(profile.photo_path, profile.photo_updated_at),
         payout_bank_name: profile.payout_bank_name, payout_account_last4: profile.payout_account_last4,
         has_payout_account: Boolean(profile.paystack_recipient_code),
@@ -51,6 +76,24 @@ module.exports = async function handler(req, res) {
     }
     if (!(await rateLimit(req, "creative-account", 12, 900))) return json(res, 429, { error: "Too many attempts. Try again later." });
     const body = req.body || {};
+    if (body.action === "review") {
+      if (!(await rateLimit(req, "creative-review", 5, 3600))) return json(res, 429, { error: "Too many review attempts. Try again later." });
+      if (typeof body.token !== "string" || body.token.length < 40 || body.token.length > 100
+        || !Number.isInteger(body.rating) || body.rating < 1 || body.rating > 5
+        || typeof body.review !== "string" || !body.review.trim() || body.review.length > 2000) {
+        return json(res, 400, { error: "Enter a rating and a review of up to 2,000 characters." });
+      }
+      try {
+        await supabase("/rest/v1/rpc/submit_creative_review", {
+          method: "POST",
+          body: JSON.stringify({ p_token_hash: createHash("sha256").update(body.token).digest("hex"), p_rating: body.rating, p_body: body.review.trim() }),
+        });
+      } catch (error) {
+        if (error.providerCode === "P0001") throw Object.assign(new Error(error.message), { status: 409 });
+        throw error;
+      }
+      return json(res, 201, { message: "Your review has been published." });
+    }
     if (body.action === "register" || body.action === "login") {
       const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
       const password = typeof body.password === "string" ? body.password : "";
@@ -77,15 +120,27 @@ module.exports = async function handler(req, res) {
       const user = await identity(req);
       const name = typeof body.displayName === "string" ? body.displayName.trim() : "";
       const selected = Array.isArray(body.services) ? [...new Set(body.services)] : [];
-      if (name.length < 2 || name.length > 100 || !selected.length || selected.some((item) => !services.has(item))) {
+      const portfolio = validatePortfolio(body.portfolio);
+      if (name.length < 2 || name.length > 100 || !selected.length || selected.some((item) => !services.has(item)) || !portfolio) {
         return json(res, 400, { error: "Enter a name and select at least one valid service." });
       }
       await supabase("/rest/v1/creative_profiles", {
         method: "POST",
         headers: { Prefer: "return=minimal" },
-        body: JSON.stringify({ user_id: user.id, display_name: name, services: selected }),
+        body: JSON.stringify({ user_id: user.id, display_name: name, services: selected, portfolio }),
       });
       return json(res, 201, { message: "Your profile is pending administrator review." });
+    }
+    if (body.action === "profile_details") {
+      const user = await identity(req);
+      const portfolio = validatePortfolio(body.portfolio);
+      if (!validRates(body.rates) || !portfolio) return json(res, 400, { error: "Enter valid whole-naira rates and up to 10 HTTPS image links." });
+      const updated = await supabase(`/rest/v1/creative_profiles?user_id=eq.${encodeURIComponent(user.id)}&status=eq.approved`, {
+        method: "PATCH", headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ rates: body.rates, portfolio, updated_at: new Date().toISOString() }),
+      });
+      if (!updated.data?.length) return json(res, 403, { error: "Only an approved creative can edit their profile." });
+      return json(res, 200, { message: "Your rates and portfolio have been saved." });
     }
     if (body.action === "profile_photo") {
       const user = await identity(req);

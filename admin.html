@@ -574,6 +574,14 @@ async function loadCreatives() {
     for (const creative of result.creatives) {
       const card = el("div", undefined, "card");
       card.append(el("strong", creative.display_name), el("p", `${creative.services.join(", ")} · ${creative.status}`));
+      for (const url of creative.portfolio || []) {
+        try {
+          if (new URL(url).protocol !== "https:") continue;
+          const link = el("a", "View portfolio image");
+          link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer";
+          card.append(link, el("br"));
+        } catch { /* Invalid stored URLs are not displayed. */ }
+      }
       if (creative.pending_paystack_recipient_code) {
         card.append(el("p", `Payout account pending approval: ${creative.pending_payout_bank_name || "Bank"} ending ${creative.pending_payout_account_last4 || "????"}.`));
         for (const [approve, label] of [[true, "Approve payout account"], [false, "Reject payout account"]]) {

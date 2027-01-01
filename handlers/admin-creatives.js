@@ -8,7 +8,7 @@ module.exports = async function handler(req, res) {
     const { user } = await authenticateAdmin(req, res);
     if (!(await rateLimit(req, "admin-creatives", 60, 900))) return json(res, 429, { error: "Too many requests. Try again later." });
     if (req.method === "GET") {
-      const result = await supabase("/rest/v1/creative_profiles?select=user_id,display_name,services,status,payout_bank_name,payout_account_last4,pending_payout_bank_name,pending_payout_account_last4,pending_paystack_recipient_code,created_at&order=created_at.desc");
+      const result = await supabase("/rest/v1/creative_profiles?select=user_id,display_name,services,status,portfolio,payout_bank_name,payout_account_last4,pending_payout_bank_name,pending_payout_account_last4,pending_paystack_recipient_code,created_at&order=created_at.desc");
       return json(res, 200, { creatives: result.data || [] });
     }
     const { userId, status, action } = req.body || {};
