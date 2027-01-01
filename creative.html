@@ -44,7 +44,8 @@ body{margin:0;background:#eee7f7;color:#21172b;font:16px/1.5 system-ui,sans-seri
   </form>
   <form id="detailsForm" class="hidden">
     <h2>Rates and portfolio</h2>
-    <p>Save your rates to become available for direct selection. Enter whole naira amounts. Packages cover the first 4 hours. ZOVA adds its transport allowance to event bookings. Your rates determine quotes when a customer selects you.</p>
+    <p>Enter whole naira amounts for your selected services. Save your rates to become available for direct selection. Content creation bookings are not yet supported.</p>
+    <p>Where offered, packages cover the first 4 hours. ZOVA adds its transport allowance to event bookings.</p>
     <div id="rateFields"></div>
     <label>Portfolio image links (HTTPS, one per line, up to 10) <textarea name="portfolio" rows="5" maxlength="20480"></textarea></label>
     <button type="submit">Save rates and portfolio</button>
@@ -84,6 +85,12 @@ const rateLabels = {
   romanticPackageAdditionalHour: "Proposal / romantic date: additional hour",
   shortEdit: "Short video edit", longEdit: "Long video edit"
 };
+function rateApplies(key, services) {
+  if (key.startsWith("photography")) return services.includes("photography");
+  if (key.startsWith("videography")) return services.includes("videography");
+  if (key === "shortEdit" || key === "longEdit") return services.includes("editing");
+  return services.includes("photography") && services.includes("videography");
+}
 for (const [key, text] of Object.entries(rateLabels)) {
   const label = document.createElement("label");
   label.textContent = `${text} (₦) `;
@@ -111,7 +118,13 @@ async function loadAccount() {
     const detailsForm = document.getElementById("detailsForm");
     detailsForm.classList.toggle("hidden", result.profile?.status !== "approved");
     if (result.profile?.status === "approved") {
-      for (const key of Object.keys(rateLabels)) detailsForm.elements[key].value = result.profile.rates?.[key] ?? "";
+      for (const key of Object.keys(rateLabels)) {
+        const input = detailsForm.elements[key];
+        const applicable = rateApplies(key, result.profile.services);
+        input.parentElement.classList.toggle("hidden", !applicable);
+        input.disabled = !applicable;
+        input.value = result.profile.rates?.[key] ?? "";
+      }
       detailsForm.elements.portfolio.value = (result.profile.portfolio || []).join("\n");
     }
     const photo = document.getElementById("profilePhoto");
@@ -229,7 +242,8 @@ document.getElementById("profileForm").addEventListener("submit", async (event) 
 document.getElementById("detailsForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const data = new FormData(event.currentTarget);
-  const rates = Object.fromEntries(Object.keys(rateLabels).map((key) => [key, Number(data.get(key))]));
+  const rates = Object.fromEntries(Object.keys(rateLabels).filter((key) => !event.currentTarget.elements[key].disabled)
+    .map((key) => [key, Number(data.get(key))]));
   try {
     const result = await api({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
       action: "profile_details", rates, portfolio: portfolioLines(data.get("portfolio")),
