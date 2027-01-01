@@ -68,7 +68,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   color: var(--deep);
 }
 .zovaSite .hero {
-  background: var(--cloud);
   padding: 82px 0 96px;
 }
 .zovaSite .hero h1 { font-size: clamp(3.2rem, 5.8vw, 5.7rem); line-height: .99; }
@@ -116,7 +115,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .frame-number { font-size: .7rem; font-weight: 700; letter-spacing: .12em; }
 .frame-icon { font-size: 2.4rem; line-height: 1; }
 .frame-label { font: 700 1rem/1.15 var(--heading-font); }
-.zovaSite #services { background: #fff; }
+.frame-cta { font-size: .8rem; font-weight: 700; text-decoration: underline; }
+a.visual-frame { z-index: 1; transition: transform .2s ease; }
+a.visual-frame:hover { transform: translateY(-4px); }
+a.visual-frame:focus-visible { outline: 3px solid var(--deep); }
 .zovaSite .service, .zovaSite .creative-card {
   border: 1px solid var(--line); border-radius: 22px;
   box-shadow: 0 8px 24px #24163808;
@@ -131,12 +133,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 .zovaSite .service:nth-child(3n + 2) .service-icon { background: #fff0c9; color: var(--deep); }
 .zovaSite .service:nth-child(3n) .service-icon { background: #ffe4df; color: var(--deep); }
-.zovaSite .discover { background: #ede6fc; }
 .zovaSite .creative-avatar {
   font: 700 1.25rem var(--heading-font);
   background: var(--yellow); color: var(--deep); border: 0; border-radius: 50%;
 }
-.zovaSite #how-it-works { background: var(--cloud); }
 .zovaSite .step {
   border: 1px solid var(--line); border-radius: 22px;
   background: #fff; padding: 26px;
@@ -148,23 +148,34 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 .zovaSite .step:nth-child(2) .step-number { background: #ffe4df; color: var(--deep); }
 .zovaSite .step:nth-child(3) .step-number { background: #fff0c9; color: var(--deep); }
-.zovaSite #about { background: #fff; }
 .zovaSite .feature-panel, .zovaSite .booking-aside { background: var(--deep); border-radius: 28px; }
 .zovaSite .feature-panel h3, .zovaSite .booking-aside h3, .zovaSite .form-title {
   font-family: var(--heading-font); font-weight: 700; letter-spacing: -.04em;
 }
 .zovaSite .check b { color: var(--yellow); }
 .zovaSite .notice { background: var(--cloud); border-color: var(--line); color: var(--muted); }
-.zovaSite #booking {
-  background:
-    radial-gradient(ellipse at 88% 8%, #a468ec66 0%, transparent 38%),
-    radial-gradient(ellipse at 5% 70%, #673ab799 0%, transparent 42%),
-    linear-gradient(145deg, #452278 0%, #24143f 58%, #0c0812 100%);
+/* Black and purple ombré behind the welcome screen, booking site and tracker. */
+.zovaSite, .entryGate, body.tracker-page {
+  background: linear-gradient(180deg, #08050d 0%, #2a1650 22%, #5a2d99 40%, #160d27 58%, #4b2585 80%, #08050d 100%);
 }
-.zovaSite #booking .section-head h2 { color: #fff; }
-.zovaSite #booking .section-head p { color: #f0eafa; }
-.zovaSite #booking .eyebrow,
-.zovaSite #booking .eyebrow::before { color: #e5cfff; }
+body.tracker-page {
+  min-height: 100vh;
+  background: linear-gradient(165deg, #08050d 0%, #24143f 45%, #5a2d99 100%) fixed;
+}
+.entryGate { background: linear-gradient(165deg, #08050d 0%, #24143f 55%, #5a2d99 100%); }
+.zovaSite main > section { background: transparent; }
+.zovaSite .section-head h2, .zovaSite .hero h1,
+.entryGate .entryCopy h1,
+.tracker-page .wrap > h1 { color: #fff; }
+.zovaSite .section-head p, .zovaSite .hero p, .zovaSite .hero-note,
+.zovaSite .discover-foot, .zovaSite .creative-status,
+.entryGate :is(.entryIntro, .entryPrompt, .entryLocation, .entryBottom),
+.tracker-page .wrap > .muted, .tracker-page footer { color: #e8defa; }
+.zovaSite .split > div > p { color: #e8defa !important; }
+.zovaSite .eyebrow, .zovaSite .eyebrow::before, .zovaSite .text-link,
+.entryGate :is(.entryBrand, .entryEyebrow, .entryCopy h1 span),
+.tracker-page .wrap > .brand, .tracker-page footer a { color: #d8bcff; }
+.zovaSite .hero .btn.outline { color: #fff; border-color: #fff; }
 .zovaSite #booking .booking-aside {
   overflow: hidden;
   background:
@@ -233,7 +244,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   z-index: 1000;
   display: block;
   overflow-y: auto;
-  background: var(--cloud);
+  background: linear-gradient(165deg, #08050d 0%, #24143f 55%, #5a2d99 100%);
   color: var(--deep);
   padding: 0 5%;
 }

@@ -118,6 +118,8 @@ const labels = {
   romanticPackageAdditionalHour: "Proposal / romantic date — each additional hour",
   shortEdit: "Short vlog edit (30 seconds–2 minutes)",
   longEdit: "Long vlog / YouTube video edit (over 2 minutes)",
+  contentShortVideos: "Content creation — 2 short videos",
+  contentLongVideos: "Content creation — 2 long videos",
 };
 let currentRole = null;
 let currentPage = 0;
@@ -363,6 +365,9 @@ function renderBooking(booking) {
   priceDetails.append(el("strong", "Price components (admin view)"));
   if (booking.booking_mode === "editing") {
     priceDetails.append(el("div", `Video editing rate: ${money(snapshot.serviceBaseAmount ?? snapshot.serviceAmount)}`));
+  } else if (booking.services.includes("content_creation")) {
+    priceDetails.append(el("div", `Content creation package: ${money(snapshot.serviceBaseAmount ?? snapshot.serviceAmount)}`));
+    priceDetails.append(el("div", `Internal transportation allowance: ${money(snapshot.transportation || 0)} (included in total)`));
   } else {
     priceDetails.append(el("div", `Service / package for ${snapshot.hours ?? booking.duration_hours} rounded hour(s): ${money(snapshot.serviceBaseAmount ?? snapshot.serviceAmount)}`));
     priceDetails.append(el("div", `Additional-person coverage: ${money(snapshot.coverageAmount || 0)}`));
@@ -394,15 +399,19 @@ function renderBooking(booking) {
   const balanceDeadline = field("Balance deadline", localInput(booking.balance_deadline), "datetime-local");
   const cancellationRequested = field("Cancellation requested at", localInput(booking.cancellation_requested_at), "datetime-local");
   const packageChoice = selectField("Special package", booking.package_type || "event", [["event", "Birthday / wedding"], ["romantic", "Proposal / romantic date"]]);
-  const editChoice = selectField("Video edit length", booking.edit_type || "short", [["short", "Short vlog"], ["long", "Long vlog / YouTube"]]);
+  const isContent = booking.services.includes("content_creation");
+  const editChoice = selectField(isContent ? "Content videos" : "Video edit length", booking.edit_type || "short",
+    isContent ? [["short", "2 short videos"], ["long", "2 long videos"]] : [["short", "Short vlog"], ["long", "Long vlog / YouTube"]]);
   [eventType, eventStart, location, duration, attendees, covered, coverage, email, phone, detail, depositDeadline, balanceDeadline, cancellationRequested].forEach((item) => grid.append(item.wrapper));
   if (booking.booking_mode === "package") grid.append(packageChoice.wrapper);
-  if (booking.booking_mode === "editing") grid.append(editChoice.wrapper);
+  if (booking.booking_mode === "editing" || isContent) grid.append(editChoice.wrapper);
   const serviceWrap = el("div", undefined, "field");
   serviceWrap.append(el("label", "Services"));
   const photos = document.createElement("input"); photos.type = "checkbox"; photos.checked = booking.services.includes("photography");
   const videos = document.createElement("input"); videos.type = "checkbox"; videos.checked = booking.services.includes("videography");
-  if (booking.booking_mode === "standard") {
+  if (isContent) {
+    serviceWrap.append(el("span", "Content creation"));
+  } else if (booking.booking_mode === "standard") {
     serviceWrap.append(...[[photos, "Photography"], [videos, "Videography"]].map(([checkbox, text]) => {
       const label = el("label", undefined, "muted"); label.style.display = "block"; label.append(checkbox, document.createTextNode(` ${text}`)); return label;
     }));
@@ -429,13 +438,13 @@ function renderBooking(booking) {
         balance_deadline: balanceDeadline.input.value ? new Date(balanceDeadline.input.value).toISOString() : null,
         cancellation_requested_at: cancellationRequested.input.value ? new Date(cancellationRequested.input.value).toISOString() : null,
       };
-      if (booking.booking_mode === "standard") candidates.services = services;
+      if (booking.booking_mode === "standard" && !isContent) candidates.services = services;
       if (booking.booking_mode !== "editing") {
         candidates.event_start = eventStart.input.value ? new Date(eventStart.input.value).toISOString() : null;
         candidates.duration_hours = Number(duration.input.value);
       }
       if (booking.booking_mode === "package") candidates.package_type = packageChoice.input.value;
-      if (booking.booking_mode === "editing") candidates.edit_type = editChoice.input.value;
+      if (booking.booking_mode === "editing" || isContent) candidates.edit_type = editChoice.input.value;
       const originals = {
         event_type: booking.event_type,
         location: booking.location,

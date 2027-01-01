@@ -138,3 +138,43 @@ test("booking endpoint recalculates and atomically saves the server price and ac
     process.env = oldEnv;
   }
 });
+
+test("content creation bookings use the platform price, transport, and selected video package", async () => {
+  const oldFetch = global.fetch;
+  const oldEnv = { ...process.env };
+  Object.assign(process.env, {
+    SUPABASE_URL: "https://supabase.example", SUPABASE_SERVICE_ROLE_KEY: "test-service-role",
+    APP_URL: "https://zova.example", ADMIN_EMAIL: "admin@example.test",
+  });
+  delete process.env.RESEND_API_KEY;
+  delete process.env.WHATSAPP_ACCESS_TOKEN;
+  let saved;
+  global.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target.includes("consume_rate_limit")) return new Response("true");
+    if (target.includes("pricing_config")) return new Response(JSON.stringify([{ rates: {}, version: 1 }]));
+    if (target.includes("create_booking_request")) {
+      saved = JSON.parse(options.body).p_booking;
+      return new Response(JSON.stringify({ id: "booking-id" }));
+    }
+    if (target.includes("notification_jobs")) return new Response(null, { status: 204 });
+    throw new Error(`Unexpected external request: ${target}`);
+  };
+  try {
+    const body = {
+      bookingMode: "standard", services: ["content_creation"], editType: "short", durationHours: 2,
+      eventStart: "2099-01-01T10:00:00Z", eventType: "Birthday", location: "Lagos",
+      name: "Customer Example", email: "customer@example.com", phone: "+2348012345678",
+    };
+    const res = responseStub();
+    await bookingHandler({ method: "POST", headers: {}, body }, res);
+    assert.equal(res.statusCode, 201);
+    assert.equal(saved.price_total_naira, 55000);
+    assert.equal(saved.price_transport_naira, 15000);
+    assert.equal(saved.edit_type, "short");
+    assert.deepEqual(saved.services, ["content_creation"]);
+    const rejected = responseStub();
+    await bookingHandler({ method: "POST", headers: {}, body: { ...body, durationHours: 3 } }, rejected);
+    assert.notEqual(rejected.statusCode, 201);
+  } finally { global.fetch = oldFetch; process.env = oldEnv; }
+});

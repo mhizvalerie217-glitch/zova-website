@@ -15,7 +15,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/brand.css">
 </head>
-<body class="utility-page">
+<body class="utility-page tracker-page">
 <main class="wrap">
   <a class="brand" href="/">ZOVA</a>
   <h1>Booking tracker</h1>
@@ -116,9 +116,9 @@ function render(result) {
     ["Location", booking.location],
     ["Creative", booking.creative?.display_name || "Not assigned"],
     ["Duration", booking.duration_hours ? `${booking.duration_hours} hour(s)` : "Video editing"],
-    ["Service", booking.booking_mode === "package" ? "Photography + videography special package" : booking.services.join(" + ")],
+    ["Service", booking.booking_mode === "package" ? "Photography + videography special package" : booking.services.map((service) => service === "content_creation" ? "Content creation" : service).join(" + ")],
     ["Coverage", booking.coverage_category],
-    ["People covered", booking.coverage_count || "Video editing"],
+    ...(booking.services.includes("content_creation") ? [] : [["People covered", booking.coverage_count || "Video editing"]]),
     ...(booking.services.includes("photography") ? [["Edited pictures requested", booking.editedPictureCount]] : []),
     ["Approved total", money(booking.price_total_naira)],
     [booking.payment_model === "full" ? "Payment deadline" : "Deposit deadline", date(booking.deposit_deadline)],

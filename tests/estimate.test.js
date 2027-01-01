@@ -47,6 +47,25 @@ test("estimate endpoint includes internal transport in total without returning i
   }
 });
 
+test("content creation estimates use the selected two-video package", async () => {
+  const oldFetch = global.fetch;
+  const oldEnv = { ...process.env };
+  Object.assign(process.env, { SUPABASE_URL: "https://supabase.example", SUPABASE_SERVICE_ROLE_KEY: "test-service-role" });
+  global.fetch = async (url) => new Response(JSON.stringify(
+    String(url).includes("consume_rate_limit") ? true : [{ rates: {}, version: 1 }]
+  ));
+  try {
+    for (const [editType, total] of [["short", 55000], ["long", 115000]]) {
+      const res = responseStub();
+      await estimate({ method: "POST", headers: {}, body: {
+        bookingMode: "standard", services: ["content_creation"], editType, durationHours: 2, attendeesCount: 1,
+      } }, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(JSON.parse(res.body).totalNaira, total);
+    }
+  } finally { global.fetch = oldFetch; process.env = oldEnv; }
+});
+
 test("estimate endpoint prices special packages only for matching event types", async () => {
   const oldFetch = global.fetch;
   const oldEnv = { ...process.env };

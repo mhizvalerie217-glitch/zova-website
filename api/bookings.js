@@ -38,9 +38,11 @@ module.exports = async function handler(req, res) {
     const isEditing = bookingMode === "editing";
     const start = isEditing ? null : new Date(body.eventStart);
     const duration = Number(body.durationHours);
-    const attendees = Number(body.attendeesCount);
-    const coverage = body.coveragePreference;
-    const selectedCount = Number(body.coverageCount);
+    const services = Array.isArray(body.services) ? body.services : [];
+    const isContent = bookingMode === "standard" && services.length === 1 && services[0] === "content_creation";
+    const attendees = isContent ? 1 : Number(body.attendeesCount);
+    const coverage = isContent ? "selected_people" : body.coveragePreference;
+    const selectedCount = isContent ? 1 : Number(body.coverageCount);
 
     const creativeId = body.creativeId || null;
     if (creativeId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(creativeId)) {
@@ -63,10 +65,15 @@ module.exports = async function handler(req, res) {
     if (coverage === "selected_people" && (!Number.isInteger(selectedCount) || selectedCount < 1 || selectedCount > attendees)) {
       return json(res, 400, { error: "The number of people to capture must be between 1 and the event attendance." });
     }
-    const services = Array.isArray(body.services) ? body.services : [];
     if (bookingMode === "standard" && !services.length) return json(res, 400, { error: "Select photography, videography, or both." });
-    if (bookingMode === "standard" && services.some((service) => !["photography", "videography"].includes(service))) {
+    if (bookingMode === "standard" && !isContent && services.some((service) => !["photography", "videography"].includes(service))) {
       return json(res, 400, { error: "Select photography, videography, or both." });
+    }
+    if (isContent && !["short", "long"].includes(body.editType)) {
+      return json(res, 400, { error: "Select two short videos or two long videos." });
+    }
+    if (isContent && duration > 2) {
+      return json(res, 400, { error: "Content creation packages include up to 2 hours." });
     }
     if (bookingMode === "package" && (!Number.isInteger(attendees) || attendees < 1 || attendees > 10000)) {
       return json(res, 400, { error: "Enter a valid event attendee count." });
@@ -127,7 +134,7 @@ module.exports = async function handler(req, res) {
       booking_mode: bookingMode,
       package_type: bookingMode === "package" ? body.packageType : null,
       services: bookingMode === "package" ? ["photography", "videography"] : isEditing ? ["editing"] : [...new Set(services)],
-      edit_type: isEditing ? body.editType : null,
+      edit_type: isEditing || isContent ? body.editType : null,
       details,
       price_total_naira: calculated.total,
       price_service_naira: calculated.serviceAmount,
