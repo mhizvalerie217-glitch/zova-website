@@ -63,6 +63,10 @@ The creative and admin dashboard themes are scoped in `assets/dashboard.css`.
 - Both special packages include full-event photography and videography.
 - Video editing: ₦8,000 for a 30-second-to-2-minute short edit; ₦15,000 for a
   long vlog or YouTube video over 2 minutes. Editing has no event transport fee.
+- Content creation: provisional platform rates of ₦40,000 for two short videos
+  or ₦100,000 for two long videos, each with up to two hours of coverage. The
+  ₦15,000 event transport allowance is added. An owner can change these rates
+  in the pricing dashboard; selected creatives use these platform rates.
 - Photography bookings, including full-event packages, may include zero or more
   edited pictures. Each picture is charged in addition to the coverage price:
   the selected creative's per-picture rate applies, or ₦6,800 per picture by
@@ -132,8 +136,7 @@ recalculated at submission, and existing booking rate snapshots are preserved.
 Creatives can add up to ten public HTTPS image links as their portfolio; applicants
 can include links for admin vetting. Clients can publish one review per completed
 booking through their private tracking link, and a five-star review earns a badge.
-Review text and the customer name are public. Content-creation bookings are not
-implemented. Creatives submit a Nigerian bank code and account number; Paystack
+Review text and the customer name are public. Creatives submit a Nigerian bank code and account number; Paystack
 resolves the account and registers a transfer recipient. ZOVA must approve the
 recipient before it can receive payouts.
 

@@ -87,7 +87,7 @@ body.entry-open{overflow:hidden}
 <div class="zovaSite hidden" id="zovaSite">
 <header><div class="wrap nav"><a class="logo" href="#home" aria-label="ZOVA home"><span class="logo-mark">ZOVA</span></a><button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="primaryNav">Menu</button><nav class="navlinks" id="primaryNav" aria-label="Main navigation"><a href="#services">Services</a><a href="#discover">Discover</a><a href="#how-it-works">How it works</a><a href="/track.html">Track booking</a><a href="/creative.html">For creatives</a></nav><a class="btn" href="#booking">Book now</a></div></header>
 <main>
-<section class="hero" id="home"><div class="wrap hero-grid"><div><div class="eyebrow">Made for moments worth keeping · Lagos</div><h1>Be present.<br>Let the moment live on.</h1><p>Find creatives for photography, video and editing, and enjoy your day knowing the moments that matter are being captured.</p><div class="hero-actions"><a class="btn" href="#booking">Start your booking</a><a class="btn outline" href="#discover">Discover creatives</a></div><div class="hero-note"><span></span>For celebrations, everyday moments and everything in between.</div></div><div class="visual" aria-label="Photography, videography, video editing and content creation"><div class="visual-frame visual-photography"><span class="frame-number">01</span><span class="frame-icon" aria-hidden="true">◉</span><span class="frame-label">Photography</span></div><div class="visual-frame visual-videography"><span class="frame-number">02</span><span class="frame-icon" aria-hidden="true">▶</span><span class="frame-label">Videography</span></div><div class="visual-frame visual-editing"><span class="frame-number">03</span><span class="frame-icon" aria-hidden="true">✂</span><span class="frame-label">Video editing</span></div><div class="visual-frame visual-content"><span class="frame-number">04</span><span class="frame-icon" aria-hidden="true">✦</span><span class="frame-label">Content creation</span></div></div></div></section>
+<section class="hero" id="home"><div class="wrap hero-grid"><div><div class="eyebrow">Made for moments worth keeping · Lagos</div><h1>Be present.<br>Let the moment live on.</h1><p>Find creatives for photography, video and editing, and enjoy your day knowing the moments that matter are being captured.</p><div class="hero-actions"><a class="btn" href="#booking">Start your booking</a><a class="btn outline" href="#discover">Discover creatives</a></div><div class="hero-note"><span></span>For celebrations, everyday moments and everything in between.</div></div><div class="visual" aria-label="Photography, videography, video editing and content creation"><a class="visual-frame visual-photography" href="#booking" data-book="photography"><span class="frame-number">01</span><span class="frame-icon" aria-hidden="true">◉</span><span class="frame-label">Photography</span><span class="frame-cta">Book →</span></a><a class="visual-frame visual-videography" href="#booking" data-book="videography"><span class="frame-number">02</span><span class="frame-icon" aria-hidden="true">▶</span><span class="frame-label">Videography</span><span class="frame-cta">Book →</span></a><a class="visual-frame visual-editing" href="#booking" data-book="editing"><span class="frame-number">03</span><span class="frame-icon" aria-hidden="true">✂</span><span class="frame-label">Video editing</span><span class="frame-cta">Book →</span></a><a class="visual-frame visual-content" href="#booking" data-book="content"><span class="frame-number">04</span><span class="frame-icon" aria-hidden="true">✦</span><span class="frame-label">Content creation</span><span class="frame-cta">Book →</span></a></div></div></section>
 <section id="services"><div class="wrap"><div class="services-intro"><div class="section-head"><div class="eyebrow">What we do</div><h2>Every moment has a story.</h2><p>From spontaneous moments to special occasions, find the coverage that feels right for you.</p></div><a class="text-link" href="#booking">Explore your options →</a></div><div class="cards">
 <article class="service"><div class="service-icon">◉</div><h3>Mobile photography</h3><p>Thoughtful, candid photos that help you remember the people, details and atmosphere.</p></article>
 <article class="service"><div class="service-icon">▶</div><h3>Mobile videography</h3><p>Beautiful video coverage, from the little in-between moments to the highlights of your event.</p></article>
@@ -107,6 +107,7 @@ body.entry-open{overflow:hidden}
 <label class="mode-choice"><input type="radio" name="bookingMode" value="standard" checked><strong>Standard service</strong><small>Choose photo, video or both, and who you want captured.</small></label>
 <label class="mode-choice"><input type="radio" name="bookingMode" value="package"><strong>Special full package</strong><small>Full-event photo + video package for selected occasions.</small></label>
 <label class="mode-choice"><input type="radio" name="bookingMode" value="editing"><strong>Video editing</strong><small>Request a short vlog or long video edit.</small></label>
+<label class="mode-choice"><input type="radio" name="bookingMode" value="content"><strong>Content creation</strong><small>A creator at your event, with two videos.</small></label>
 </div></div>
 <div class="field"><label for="creative">Choose a creative (optional)</label><select id="creative" name="creativeId"><option value="">Let ZOVA assign one for me</option></select><div class="inline-help" id="creativeHelp">Select a creative for their rates, or let ZOVA assign one at platform rates.</div></div>
 <div class="field"><label for="name">Your full name *</label><input id="name" name="name" autocomplete="name" required placeholder="Enter your name"></div>
@@ -128,8 +129,12 @@ body.entry-open{overflow:hidden}
 <div class="conditional" data-mode="editing">
 <div class="field"><label for="editType">Video length *</label><select id="editType" name="editType"><option value="">Choose edit length</option><option value="short">Short vlog, 30 seconds to 2 minutes</option><option value="long">Long vlog or YouTube video, over 2 minutes</option></select><div class="inline-help">Editing is a separate fixed-price service and does not include event coverage.</div></div>
 </div>
+<div class="conditional" data-mode="content">
+<div class="field"><label for="contentLength">Choose your videos *</label><select id="contentLength" name="contentLength"><option value="">Choose videos</option><option value="short">2 short videos</option><option value="long">2 long videos</option></select><div class="inline-help">Includes up to 2 hours with a creator. Transport is included in the total.</div></div>
+<div class="field"><label for="contentDuration">Duration in hours *</label><input id="contentDuration" name="contentDuration" type="number" min="0.5" max="2" step="0.5" value="2"></div>
+</div>
 <div class="field" id="editedPictureField" hidden><label for="editedPictureCount">How many edited pictures would you like? *</label><input id="editedPictureCount" name="editedPictureCount" type="number" min="0" max="10000" step="1" value="0" disabled><div class="inline-help">Choose zero if you do not need edited pictures. Editing is charged per picture in addition to photography coverage.</div></div>
-<div class="conditional event-details active" data-mode="standard package">
+<div class="conditional event-details active" data-mode="standard package content">
 <div class="two"><div class="field"><label for="eventStart">Event date and start time *</label><input id="eventStart" name="eventStart" type="datetime-local"></div><div class="field"><label for="location">Event location in Lagos *</label><input id="location" name="location" placeholder="Venue, street or area in Lagos"></div></div>
 </div>
 <div class="estimate" id="priceEstimate" aria-live="polite"><span>Loading current pricing…</span></div>
@@ -245,6 +250,7 @@ function renderCreatives() {
   const previous = select.value;
   const required = selectedMode() === "package" ? ["photography", "videography"]
     : selectedMode() === "editing" ? ["editing"]
+      : selectedMode() === "content" ? ["content_creation"]
       : [...form.querySelectorAll('input[name="service"]:checked')].map((item) => item.value);
   select.replaceChildren(new Option("Let ZOVA assign one for me", ""));
   for (const creative of creatives) {
@@ -289,7 +295,7 @@ function setMode() {
     section.classList.toggle("active", active);
     section.querySelectorAll("input, select, textarea").forEach((field) => {
       field.disabled = !active;
-      field.required = active && ["eventStart", "location", "packageType", "editType"].includes(field.name || field.id);
+      field.required = active && ["eventStart", "location", "packageType", "editType", "contentLength", "contentDuration"].includes(field.name || field.id);
     });
   });
   const coverage = document.getElementById("coveragePreference").value;
@@ -311,6 +317,12 @@ function setMode() {
 
 function estimatePayload() {
   const mode = selectedMode();
+  if (mode === "content") {
+    const length = document.getElementById("contentLength").value;
+    const duration = document.getElementById("contentDuration");
+    if (!length || !duration.value || !duration.validity.valid) return null;
+    return { bookingMode: "standard", services: ["content_creation"], editType: length, durationHours: Number(duration.value), attendeesCount: 1 };
+  }
   if (mode === "editing") {
     const edit = document.getElementById("editType").value;
     if (!edit) return null;
@@ -402,12 +414,21 @@ form.addEventListener("change", (event) => {
   if (event.target.name === "coveragePreference") setMode();
   if (event.target.name === "service") updateEditedPictureField();
   if (["bookingMode", "service"].includes(event.target.name)) renderCreatives();
-  if (["creativeId", "bookingMode", "coveragePreference", "attendeesCount", "coverageCount", "durationHours", "packageAttendees", "packageDuration", "service", "packageType", "editType", "eventType", "editedPictureCount"].includes(event.target.name)) updateEstimate();
+  if (["creativeId", "bookingMode", "coveragePreference", "attendeesCount", "coverageCount", "durationHours", "packageAttendees", "packageDuration", "service", "packageType", "editType", "contentLength", "contentDuration", "eventType", "editedPictureCount"].includes(event.target.name)) updateEstimate();
 });
 form.addEventListener("input", (event) => {
-  if (["attendeesCount", "coverageCount", "durationHours", "packageAttendees", "packageDuration", "editedPictureCount"].includes(event.target.name)) updateEstimate();
+  if (["attendeesCount", "coverageCount", "durationHours", "packageAttendees", "packageDuration", "contentDuration", "editedPictureCount"].includes(event.target.name)) updateEstimate();
 });
 setMode();
+
+document.querySelectorAll("[data-book]").forEach((frame) => frame.addEventListener("click", () => {
+  const service = frame.dataset.book;
+  const mode = service === "editing" || service === "content" ? service : "standard";
+  form.querySelector(`input[name="bookingMode"][value="${mode}"]`).checked = true;
+  form.querySelectorAll('input[name="service"]').forEach((box) => { box.checked = box.value === service; });
+  renderCreatives();
+  setMode();
+}));
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -416,9 +437,9 @@ form.addEventListener("submit", async (event) => {
   const mode = selectedMode();
   const data = new FormData(form);
   const startValue = data.get("eventStart");
-  const attendees = mode === "package" ? Number(data.get("packageAttendees")) : Number(data.get("attendeesCount"));
+  const attendees = mode === "content" || mode === "editing" ? 1 : mode === "package" ? Number(data.get("packageAttendees")) : Number(data.get("attendeesCount"));
   const payload = {
-    bookingMode: mode,
+    bookingMode: mode === "content" ? "standard" : mode,
     creativeId: data.get("creativeId"),
     quotedTotal: estimatedTotal,
     editedPictureCount: data.has("editedPictureCount") ? Number(data.get("editedPictureCount")) : 0,
@@ -428,13 +449,13 @@ form.addEventListener("submit", async (event) => {
     eventType: data.get("eventType"),
     eventStart: startValue ? new Date(startValue).toISOString() : null,
     location: mode === "editing" ? "Remote video editing" : data.get("location"),
-    durationHours: mode === "package" ? Number(data.get("packageDuration")) : mode === "standard" ? Number(data.get("durationHours")) : 0,
+    durationHours: mode === "package" ? Number(data.get("packageDuration")) : mode === "standard" ? Number(data.get("durationHours")) : mode === "content" ? Number(data.get("contentDuration")) : 0,
     attendeesCount: attendees,
-    coveragePreference: mode === "package" ? "package" : data.get("coveragePreference"),
-    coverageCount: Number(data.get("coverageCount")),
-    services: mode === "package" ? ["photography", "videography"] : mode === "editing" ? ["editing"] : data.getAll("service"),
+    coveragePreference: mode === "package" ? "package" : mode === "content" ? "selected_people" : data.get("coveragePreference"),
+    coverageCount: mode === "content" ? 1 : Number(data.get("coverageCount")),
+    services: mode === "package" ? ["photography", "videography"] : mode === "editing" ? ["editing"] : mode === "content" ? ["content_creation"] : data.getAll("service"),
     packageType: data.get("packageType"),
-    editType: data.get("editType"),
+    editType: mode === "content" ? data.get("contentLength") : data.get("editType"),
     whatsappOptIn: document.getElementById("whatsappOptIn").checked,
     details: data.get("details"),
   };

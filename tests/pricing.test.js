@@ -129,3 +129,12 @@ test("rejects totals outside the supported booking and payment range", () => {
     photographyAdditionalPersonPerHour: 100000000,
   }), /exceeds the supported booking limit/);
 });
+
+test("content creation is a flat two-video price plus transport", () => {
+  const input = { bookingMode: "standard", services: ["content_creation"], durationHours: 1 };
+  assert.equal(calculatePrice({ ...input, editType: "short" }).total, 55000);
+  assert.equal(calculatePrice({ ...input, editType: "long", durationHours: 2 }).total, 115000);
+  assert.throws(() => calculatePrice({ ...input, editType: "short", durationHours: 2.5 }), /up to 2 hours/);
+  assert.throws(() => calculatePrice(input), /two short videos or two long videos/);
+  assert.throws(() => calculatePrice({ ...input, editType: "short", services: ["content_creation", "photography"] }));
+});

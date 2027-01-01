@@ -31,6 +31,17 @@ test("selected creative rates drive quotes, while unassigned bookings retain pla
   } finally { global.fetch = oldFetch; process.env = oldEnv; }
 });
 
+test("content creation uses the platform package rate even when a creative is selected", async () => {
+  const oldFetch = global.fetch;
+  const oldEnv = { ...process.env };
+  Object.assign(process.env, { SUPABASE_URL: "https://example.test", SUPABASE_SERVICE_ROLE_KEY: "service" });
+  global.fetch = async () => new Response(JSON.stringify([{ status: "approved", services: ["content_creation"], rates: {} }]));
+  try {
+    const selected = await bookingRates(id, { rates: { ...DEFAULT_PRICING, contentShortVideos: 42000 } }, ["content_creation"]);
+    assert.equal(calculatePrice({ bookingMode: "standard", services: ["content_creation"], editType: "short", durationHours: 2 }, selected.rates).total, 57000);
+  } finally { global.fetch = oldFetch; process.env = oldEnv; }
+});
+
 test("profile edits require approval and reject invalid rates and portfolio URLs", async () => {
   const oldFetch = global.fetch;
   const oldEnv = { ...process.env };
