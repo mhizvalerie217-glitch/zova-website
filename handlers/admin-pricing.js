@@ -12,7 +12,8 @@ module.exports = async function handler(req, res) {
     if (!(await rateLimit(req, "admin-pricing", 30, 60))) return json(res, 429, { error: "Too many pricing requests. Please try again shortly." });
     if (req.method === "GET") {
       const result = await supabase("/rest/v1/pricing_config?select=rates,version,updated_at,updated_by&id=eq.1&limit=1");
-      return json(res, 200, result.data?.[0] || {});
+      const config = result.data?.[0];
+      return json(res, 200, config ? { ...config, rates: { ...DEFAULT_PRICING, ...config.rates } } : {});
     }
     if (role !== "owner") return json(res, 403, { error: "Only the main administrator can change prices." });
     const rates = req.body?.rates;

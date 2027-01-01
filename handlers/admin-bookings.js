@@ -256,7 +256,10 @@ async function updateDetails(booking, changes) {
     const configResult = await supabase("/rest/v1/pricing_config?select=rates,version&id=eq.1&limit=1");
     const config = configResult.data?.[0];
     const rates = booking.price_snapshot?.creativeRates
-      ? booking.price_snapshot.rates : (config?.rates || DEFAULT_PRICING);
+      ? booking.price_snapshot.rates : {
+        ...(config?.rates || DEFAULT_PRICING),
+        photographyEditedPicture: booking.price_snapshot?.rates?.photographyEditedPicture ?? DEFAULT_PRICING.photographyEditedPicture,
+      };
     const amount = calculatePrice({
       bookingMode: next.booking_mode,
       packageType: next.package_type,
@@ -268,6 +271,7 @@ async function updateDetails(booking, changes) {
       coveragePreference: next.coverage_preference,
       services: next.services,
       editType: next.edit_type,
+      editedPictureCount: next.services.includes("photography") ? (booking.price_snapshot?.editedPictureCount ?? 0) : 0,
     }, { ...DEFAULT_PRICING, ...rates });
     Object.assign(updates, {
       price_total_naira: amount.total,

@@ -119,6 +119,7 @@ function render(result) {
     ["Service", booking.booking_mode === "package" ? "Photography + videography special package" : booking.services.join(" + ")],
     ["Coverage", booking.coverage_category],
     ["People covered", booking.coverage_count || "Video editing"],
+    ...(booking.services.includes("photography") ? [["Edited pictures requested", booking.editedPictureCount]] : []),
     ["Approved total", money(booking.price_total_naira)],
     [booking.payment_model === "full" ? "Payment deadline" : "Deposit deadline", date(booking.deposit_deadline)],
     ...(booking.payment_model === "legacy_split" ? [["Balance deadline", date(booking.balance_deadline)]] : []),

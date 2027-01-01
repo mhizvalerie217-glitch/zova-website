@@ -63,6 +63,12 @@ The creative and admin dashboard themes are scoped in `assets/dashboard.css`.
 - Both special packages include full-event photography and videography.
 - Video editing: ₦8,000 for a 30-second-to-2-minute short edit; ₦15,000 for a
   long vlog or YouTube video over 2 minutes. Editing has no event transport fee.
+- Photography bookings, including full-event packages, may include zero or more
+  edited pictures. Each picture is charged in addition to the coverage price:
+  the selected creative's per-picture rate applies, or ₦6,800 per picture by
+  default when ZOVA assigns a creative. Admins can update the platform rate.
+  Photographers must save their per-picture rate before clients can request
+  edited pictures from them; existing bookings keep their original price.
 - Partial event hours round up to the next whole hour. Event bookings support
   overnight start times and durations up to 48 hours.
 - New approved bookings require full payment within 24 hours. Only a verified

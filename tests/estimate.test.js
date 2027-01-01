@@ -67,6 +67,34 @@ test("estimate endpoint prices special packages only for matching event types", 
         attendeesCount: 30,
       },
     });
+
+    test("estimate uses the selected photographer's rate and defaults to ZOVA's rate when unassigned", async () => {
+      const oldFetch = global.fetch;
+      const oldEnv = { ...process.env };
+      Object.assign(process.env, { SUPABASE_URL: "https://supabase.example", SUPABASE_SERVICE_ROLE_KEY: "test-service-role" });
+      const { rateKeys } = require("../lib/creative-rates");
+      const rates = { ...Object.fromEntries(rateKeys.map((key) => [key, DEFAULT_PRICING[key]])), photographyEditedPicture: 2000 };
+      global.fetch = async (target) => new Response(JSON.stringify(
+        String(target).includes("consume_rate_limit") ? true
+          : String(target).includes("creative_profiles") ? [{ status: "approved", services: ["photography"], rates }]
+            : [{ rates: DEFAULT_PRICING, version: 3 }]
+      ));
+      const body = { bookingMode: "standard", services: ["photography"], coveragePreference: "selected_people",
+        coverageCount: 1, attendeesCount: 1, durationHours: 1, editedPictureCount: 3 };
+      try {
+        let res = responseStub();
+        await estimate({ method: "POST", headers: {}, body: { ...body, creativeId: "11111111-1111-4111-8111-111111111111" } }, res);
+        assert.equal(res.statusCode, 200);
+        assert.equal(JSON.parse(res.body).totalNaira, 29000);
+        assert.equal(JSON.parse(res.body).editedPictureAmount, 6000);
+        res = responseStub();
+        await estimate({ method: "POST", headers: {}, body }, res);
+        assert.equal(JSON.parse(res.body).totalNaira, 43400);
+        res = responseStub();
+        await estimate({ method: "POST", headers: {}, body: { ...body, editedPictureCount: -1 } }, res);
+        assert.equal(res.statusCode, 400);
+      } finally { global.fetch = oldFetch; process.env = oldEnv; }
+    });
     const res = responseStub();
     await estimate(request("Birthday"), res);
     assert.equal(res.statusCode, 200);

@@ -82,6 +82,7 @@ const message = document.getElementById("message");
 const rateLabels = {
   photographyFirstPersonPerHour: "Photography: first person per hour",
   photographyAdditionalPersonPerHour: "Photography: each additional person per hour",
+  photographyEditedPicture: "Photography: price per edited picture",
   videographyFirstPersonPerHour: "Videography: first person per hour",
   videographyAdditionalPersonPerHour: "Videography: each additional person per hour",
   eventPackageBase: "Birthday / wedding package: first 4 hours",
@@ -175,6 +176,7 @@ async function loadAccount() {
         const card = node("article");
         card.className = "panel";
         card.append(node("h3", `${booking.reference} · ${booking.event_type}`));
+        if (booking.services.includes("photography")) card.append(node("p", `Edited pictures requested: ${booking.editedPictureCount}`));
         card.append(node("p", `${booking.status.replaceAll("_", " ")} · ${booking.location} · ${booking.event_start ? new Date(booking.event_start).toLocaleString() : "Remote editing"}`));
         for (const complaint of booking.booking_complaints || []) {
           const note = node("p", `Customer complaint (${complaint.status}): ${complaint.reason}`);

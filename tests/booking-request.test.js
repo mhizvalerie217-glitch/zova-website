@@ -85,7 +85,7 @@ test("booking endpoint recalculates and atomically saves the server price and ac
     if (target.includes("pricing_config")) return new Response(JSON.stringify([{ rates: DEFAULT_PRICING, version: 1 }]), { status: 200 });
     if (target.includes("creative_profiles")) {
       const { rateKeys } = require("../lib/creative-rates");
-      return new Response(JSON.stringify([{ status: "approved", services: ["photography"], rates: Object.fromEntries(rateKeys.map((key) => [key, DEFAULT_PRICING[key]])) }]));
+      return new Response(JSON.stringify([{ status: "approved", services: ["photography"], rates: { ...Object.fromEntries(rateKeys.map((key) => [key, DEFAULT_PRICING[key]])), photographyEditedPicture: 2000 } }]));
     }
     if (target.includes("create_booking_request")) {
       savedRequest = JSON.parse(options.body);
@@ -113,17 +113,21 @@ test("booking endpoint recalculates and atomically saves the server price and ac
         coverageCount: 1,
         services: ["photography"],
         creativeId: "11111111-1111-4111-8111-111111111111",
-        quotedTotal: 23000,
+        editedPictureCount: 3,
+        quotedTotal: 29000,
       },
     }, res);
 
     const body = JSON.parse(res.body);
     assert.equal(res.statusCode, 201);
-    assert.equal(body.price.totalNaira, 23000);
-    assert.equal(savedRequest.p_booking.price_service_naira, 8000);
+    assert.equal(body.price.totalNaira, 29000);
+    assert.equal(savedRequest.p_booking.price_service_naira, 14000);
     assert.equal(savedRequest.p_booking.price_transport_naira, 15000);
     assert.equal(savedRequest.p_booking.price_snapshot.serviceBaseAmount, 8000);
     assert.equal(savedRequest.p_booking.price_snapshot.coverageAmount, 0);
+    assert.equal(savedRequest.p_booking.price_snapshot.editedPictureCount, 3);
+    assert.equal(savedRequest.p_booking.price_snapshot.editedPictureAmount, 6000);
+    assert.equal(savedRequest.p_booking.price_snapshot.rates.photographyEditedPicture, 2000);
     assert.equal(savedRequest.p_booking.coverage_category, "Single-person");
     assert.equal(savedRequest.p_booking.creative_id, "11111111-1111-4111-8111-111111111111");
     assert.match(savedRequest.p_token_hash, /^[a-f0-9]{64}$/);

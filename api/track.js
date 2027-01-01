@@ -33,14 +33,15 @@ module.exports = async function handler(req, res) {
       return json(res, 401, { error: "Tracking link is invalid or expired. Contact ZOVA to request a new link." });
     }
     const [bookingResult, messagesResult, paymentsResult] = await Promise.all([
-      supabase(`/rest/v1/bookings?select=reference,event_type,event_start,location,duration_hours,attendees_count,coverage_count,coverage_category,services,booking_mode,price_total_naira,status,payment_status,payment_model,deposit_deadline,balance_deadline,created_at,creative:creative_profiles(display_name)&id=eq.${credential.booking_id}&limit=1`),
+      supabase(`/rest/v1/bookings?select=reference,event_type,event_start,location,duration_hours,attendees_count,coverage_count,coverage_category,services,booking_mode,price_total_naira,price_snapshot,status,payment_status,payment_model,deposit_deadline,balance_deadline,created_at,creative:creative_profiles(display_name)&id=eq.${credential.booking_id}&limit=1`),
       supabase(`/rest/v1/booking_messages?select=body,created_at&booking_id=eq.${credential.booking_id}&visibility=eq.customer&order=created_at.desc`),
       supabase(`/rest/v1/payments?select=purpose,amount_kobo,status,authorization_url,created_at&booking_id=eq.${credential.booking_id}&order=created_at.desc`),
     ]);
     const booking = bookingResult.data?.[0];
     if (!booking) return json(res, 404, { error: "Booking not found." });
+    const { price_snapshot, ...publicBooking } = booking;
     json(res, 200, {
-      booking: currentPaymentStatus(booking),
+      booking: currentPaymentStatus({ ...publicBooking, editedPictureCount: price_snapshot?.editedPictureCount ?? 0 }),
       messages: messagesResult.data || [],
       payments: (paymentsResult.data || []).map((payment) => ({
         purpose: payment.purpose,
