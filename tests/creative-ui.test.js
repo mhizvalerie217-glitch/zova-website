@@ -5,6 +5,19 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { applicableRateKeys } = require("../lib/creative-rates");
+
+test("creative rate fields follow the selected services", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../creative.html"), "utf8");
+  const source = html.match(/function rateApplies\(key, services\) \{[\s\S]*?\n\}/)[0];
+  const rateApplies = vm.runInNewContext(`${source}; rateApplies`);
+  const keys = ["photographyFirstPersonPerHour", "videographyFirstPersonPerHour", "eventPackageBase", "shortEdit"];
+  for (const services of [["editing"], ["photography"], ["videography"], ["photography", "videography"], ["content_creation"]]) {
+    for (const key of keys) {
+      assert.equal(rateApplies(key, services), applicableRateKeys(services).includes(key));
+    }
+  }
+});
 
 test("creative forms finish successfully after the browser clears currentTarget", async () => {
   const html = fs.readFileSync(path.join(__dirname, "../creative.html"), "utf8");

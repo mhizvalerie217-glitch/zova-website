@@ -115,7 +115,9 @@ Creatives register and confirm their email, sign in, and submit a profile for
 admin review. Only approved profiles appear in the booking form. The selected
 creative is checked and assigned atomically when the booking is created.
 Existing bookings remain unassigned. After approval, creatives must save rates
-before customers can select them for a booking. Their rates determine the quote
+before customers can select them for a booking. The account form requests rates
+only for the services they offer; combined packages apply when both photography
+and videography are offered. Their rates determine the quote
 for their selected services; event bookings also include the platform transport
 allowance, and packages cover four hours before extra-hour rates apply. When
 ZOVA assigns a creative later, platform rates remain in effect. Quotes are

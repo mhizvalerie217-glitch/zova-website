@@ -2,7 +2,7 @@
 
 const { assertSameOrigin, clearCookie, cookie, env, errorResponse, json, method, parseCookies, rateLimit, supabase } = require("../lib/server");
 const { notifyEmail } = require("../lib/notifications");
-const { validRates } = require("../lib/creative-rates");
+const { applicableRateKeys, validRates } = require("../lib/creative-rates");
 const { createHash } = require("node:crypto");
 
 const services = new Set(["photography", "videography", "editing", "content_creation"]);
@@ -50,6 +50,10 @@ module.exports = async function handler(req, res) {
         if (!profile) return json(res, 404, { error: "Creative not found." });
         const reviews = await supabase(`/rest/v1/creative_reviews?select=reviewer_name,rating,body,created_at&creative_id=eq.${encodeURIComponent(id)}&order=created_at.desc`);
         const { photo_path, photo_updated_at, creative_reviews, ...publicProfile } = profile;
+        if (publicProfile.rates) {
+          publicProfile.rates = Object.fromEntries(applicableRateKeys(publicProfile.services)
+            .filter((key) => Object.hasOwn(publicProfile.rates, key)).map((key) => [key, publicProfile.rates[key]]));
+        }
         return json(res, 200, { profile: { ...publicProfile, has_five_star: Boolean(creative_reviews?.length), photo_url: photoUrl(photo_path, photo_updated_at) }, reviews: reviews.data || [] });
       }
       return json(res, 200, { creatives: (result.data || []).map(({ photo_path, photo_updated_at, creative_reviews, ...profile }) => ({
@@ -134,7 +138,10 @@ module.exports = async function handler(req, res) {
     if (body.action === "profile_details") {
       const user = await identity(req);
       const portfolio = validatePortfolio(body.portfolio);
-      if (!validRates(body.rates) || !portfolio) return json(res, 400, { error: "Enter valid whole-naira rates and up to 10 HTTPS image links." });
+      const current = await supabase(`/rest/v1/creative_profiles?select=status,services&user_id=eq.${encodeURIComponent(user.id)}&limit=1`);
+      const profile = current.data?.[0];
+      if (!profile || profile.status !== "approved") return json(res, 403, { error: "Only an approved creative can edit their profile." });
+      if (!validRates(body.rates, profile.services) || !portfolio) return json(res, 400, { error: "Enter valid whole-naira rates for your services and up to 10 HTTPS image links." });
       const updated = await supabase(`/rest/v1/creative_profiles?user_id=eq.${encodeURIComponent(user.id)}&status=eq.approved`, {
         method: "PATCH", headers: { Prefer: "return=representation" },
         body: JSON.stringify({ rates: body.rates, portfolio, updated_at: new Date().toISOString() }),
